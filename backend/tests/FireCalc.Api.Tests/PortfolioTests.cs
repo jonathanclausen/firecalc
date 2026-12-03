@@ -548,6 +548,23 @@ public class PortfolioTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Equal_Saxo_trades_on_one_day_both_import_across_files()
+    {
+        var client = NewOwner();
+        var account = await CreateAccount(client, "Saxo");
+        object[] Buy(string tradeId) => ["1", new DateOnly(2026, 11, 11), new DateOnly(2026, 11, 13), "116642ASK", tradeId, "Handel", "Købt 8 @ 172.64 USD", -9341.72m, "DKK", 6.758494m, "NVIDIA Corp.", "NVDA:xnas", "US67066G1040", "USD", "Stock"];
+        async Task<int> Import(params object[][] rows) =>
+            (await (await client.PostAsync($"/api/accounts/{account}/import/saxo?commit=true", new ByteArrayContent(SaxoWorkbook(("Transaktioner", NewSaxoHeader, rows))))).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("new").GetInt32();
+
+        Assert.Equal(1, await Import(Buy("6937908483")));
+        // A later export covering the same day also has a second, identical purchase.
+        Assert.Equal(1, await Import(Buy("6937908483"), Buy("6937908999")));
+        Assert.Equal(0, await Import(Buy("6937908483"), Buy("6937908999")));
+        var acc = (await client.GetFromJsonAsync<JsonElement>("/api/portfolio")).GetProperty("accounts")[0];
+        Assert.Equal(16m, acc.GetProperty("positions")[0].GetProperty("quantity").GetDecimal());
+    }
+
+    [Fact]
     public async Task Saxo_export_imports_trades_dividends_and_cash()
     {
         var client = NewOwner();

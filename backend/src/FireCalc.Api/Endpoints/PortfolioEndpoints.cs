@@ -156,10 +156,19 @@ public static class PortfolioEndpoints
                             && (t.Type == TransactionType.Buy || t.Type == TransactionType.Sell))
                         .Select(t => new { t.Date, t.Type, Isin = t.Instrument!.Isin, t.Quantity, t.Amount })
                         .ToListAsync(ct))
-                    .Select(t => (t.Date, t.Type, t.Isin, t.Quantity, t.Amount))
-                    .ToHashSet();
-                fresh = fresh.Where(r => r.Type is not (TransactionType.Buy or TransactionType.Sell)
-                    || !booked.Contains((r.Date, r.Type, r.Isin, r.Quantity, r.Amount))).ToList();
+                    .GroupBy(t => (t.Date, t.Type, t.Isin, t.Quantity, t.Amount))
+                    .ToDictionary(g => g.Key, g => g.Count());
+                (DateOnly, TransactionType, string?, decimal, decimal) Key(ImportRow r) => (r.Date, r.Type, r.Isin, r.Quantity, r.Amount);
+                // Trades in this file found by id already account for their booked twin, so each booked trade
+                // matches at most one row: two equal trades on one day still both import.
+                foreach (var r in parsed.Rows.Where(r => existing.Contains(r.ExternalId)).DistinctBy(r => r.ExternalId))
+                    if (booked.GetValueOrDefault(Key(r)) > 0) booked[Key(r)]--;
+                fresh = fresh.Where(r =>
+                {
+                    if (r.Type is not (TransactionType.Buy or TransactionType.Sell) || booked.GetValueOrDefault(Key(r)) == 0) return true;
+                    booked[Key(r)]--;
+                    return false;
+                }).ToList();
             }
 
             if (commit == true && fresh.Count > 0)
