@@ -716,7 +716,19 @@ public class PortfolioTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var perId = rows.First(r => r.GetProperty("symbol").GetString() == "PER.CO").GetProperty("instrumentId").GetString();
         var prices = await client.GetFromJsonAsync<JsonElement>($"/api/instruments/{perId}/prices?from={d0:yyyy-MM-dd}&to={d0.AddDays(4):yyyy-MM-dd}");
         Assert.Equal([100m, 120m, 150m], prices.EnumerateArray().Select(x => x.GetProperty("close").GetDecimal()).ToArray());
+
+        // Its buys and sells in the period, from both accounts; the dividend and the earlier buys are left out.
+        var trades = (await client.GetFromJsonAsync<JsonElement>($"/api/instruments/{perId}/trades?from={d0.AddDays(1):yyyy-MM-dd}&to={d0.AddDays(4):yyyy-MM-dd}")).EnumerateArray().ToList();
+        var buy = Assert.Single(trades);
+        Assert.Equal("buy", buy.GetProperty("type").GetString());
+        Assert.Equal(5m, buy.GetProperty("quantity").GetDecimal());
+        Assert.Equal("Saxo", buy.GetProperty("accountName").GetString());
+        var soldId = rows.First(r => r.GetProperty("symbol").GetString() == "SOLD.CO").GetProperty("instrumentId").GetString();
+        var sold = (await client.GetFromJsonAsync<JsonElement>($"/api/instruments/{soldId}/trades?from={d0:yyyy-MM-dd}&to={d0.AddDays(4):yyyy-MM-dd}")).EnumerateArray().ToList();
+        Assert.Equal(["buy", "sell"], sold.Select(x => x.GetProperty("type").GetString()).ToArray());
+        Assert.Equal(600m, sold[1].GetProperty("amount").GetDecimal());
         var stranger = NewOwner();
         Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync($"/api/instruments/{perId}/prices")).StatusCode);
+        Assert.Empty((await stranger.GetFromJsonAsync<JsonElement>($"/api/instruments/{perId}/trades")).EnumerateArray());
     }
 }

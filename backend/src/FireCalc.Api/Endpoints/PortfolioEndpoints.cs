@@ -21,6 +21,8 @@ public static class PortfolioEndpoints
 
     public record InstrumentDto(Guid Id, string Name, string? Isin, string? Symbol, string? Currency);
     public record PricePointDto(DateOnly Date, decimal Close);
+    /// <summary>A buy or sell of one security, for the dots on its chart. Price is per share in its own currency; Amount in the user's.</summary>
+    public record TradeDto(DateOnly Date, string Type, decimal Quantity, decimal? Price, decimal Amount, string AccountName);
     public record QuoteDto(string Symbol, string Currency, decimal Price, DateOnly Date);
     public record UpdateInstrumentRequest(string? Symbol, string? Name);
 
@@ -328,6 +330,25 @@ public static class PortfolioEndpoints
             var kept = closes.Where((_, i) => i % step == 0).ToList();
             if (closes.Count > 0 && kept[^1] != closes[^1]) kept.Add(closes[^1]);
             return Results.Ok(kept);
+        });
+
+        // The user's buys and sells of a security in a period, across all their accounts, oldest first.
+        api.MapGet("/instruments/{id:guid}/trades", async (Guid id, DateOnly? from, DateOnly? to, ClaimsPrincipal principal, FireCalcDbContext db, CancellationToken ct) =>
+        {
+            var user = await db.GetOrCreateUserAsync(principal, ct);
+            var end = to ?? DateOnly.FromDateTime(DateTime.UtcNow);
+            var start = from ?? end.AddYears(-1);
+            var trades = await (
+                from t in db.Transactions.AsNoTracking()
+                join a in db.Accounts on t.AccountId equals a.Id
+                where a.UserId == user.Id && t.InstrumentId == id
+                    && (t.Type == TransactionType.Buy || t.Type == TransactionType.Sell)
+                    && t.Date >= start && t.Date <= end
+                orderby t.Date, t.CreatedAt
+                select new { t.Date, t.Type, t.Quantity, t.Price, t.Amount, a.Name }
+            ).ToListAsync(ct);
+            return Results.Ok(trades.Select(t => new TradeDto(
+                t.Date, t.Type == TransactionType.Buy ? "buy" : "sell", t.Quantity, t.Price, Math.Abs(t.Amount), t.Name)).ToList());
         });
 
         api.MapPut("/instruments/{id:guid}", async (Guid id, UpdateInstrumentRequest req, ClaimsPrincipal principal, FireCalcDbContext db, PriceService prices, CancellationToken ct) =>
