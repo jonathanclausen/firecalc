@@ -146,6 +146,22 @@ public static class PortfolioEndpoints
                 .ToHashSet();
             var fresh = parsed.Rows.Where(r => !existing.Contains(r.ExternalId)).DistinctBy(r => r.ExternalId).ToList();
 
+            // Saxo's trades are keyed on the order id, which only the extended export carries (the plain one has the
+            // trade id). So a trade is also already imported when the same buy or sale is booked from Saxo before.
+            if (broker == "saxo" && fresh.Any(r => r.Type is TransactionType.Buy or TransactionType.Sell))
+            {
+                var dates = fresh.Select(r => r.Date).Distinct().ToList();
+                var booked = (await db.Transactions
+                        .Where(t => t.AccountId == accountId && t.Source == broker && dates.Contains(t.Date)
+                            && (t.Type == TransactionType.Buy || t.Type == TransactionType.Sell))
+                        .Select(t => new { t.Date, t.Type, Isin = t.Instrument!.Isin, t.Quantity, t.Amount })
+                        .ToListAsync(ct))
+                    .Select(t => (t.Date, t.Type, t.Isin, t.Quantity, t.Amount))
+                    .ToHashSet();
+                fresh = fresh.Where(r => r.Type is not (TransactionType.Buy or TransactionType.Sell)
+                    || !booked.Contains((r.Date, r.Type, r.Isin, r.Quantity, r.Amount))).ToList();
+            }
+
             if (commit == true && fresh.Count > 0)
             {
                 var isins = fresh.Select(r => r.Isin).OfType<string>().Distinct().ToList();
