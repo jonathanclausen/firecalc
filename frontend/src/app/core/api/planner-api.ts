@@ -282,6 +282,16 @@ export interface PricePoint {
   close: number;
 }
 
+/** A buy or sell of one security; price is per share in its own currency, amount in the user's. */
+export interface Trade {
+  date: string;
+  type: 'buy' | 'sell';
+  quantity: number;
+  price: number | null;
+  amount: number;
+  accountName: string;
+}
+
 export interface AccountPeriod {
   accountId: string;
   name: string;

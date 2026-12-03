@@ -10,13 +10,14 @@ import {
   Portfolio,
   Position,
   PricePoint,
+  Trade,
 } from '../../../core/api/planner-api';
 import { I18n } from '../../../core/i18n/i18n';
 import type { Lang } from '../../../core/i18n/translations';
 import { CurrencySettings } from '../../../core/settings/currency';
 import { MoneyPipe } from '../../../shared/money.pipe';
 import { InstrumentChoice, InstrumentPicker } from './instrument-picker';
-import { LineChart, LineSeries } from './history/line-chart';
+import { ChartMark, LineChart, LineSeries } from './history/line-chart';
 import { DevelopmentTab } from './overview/development-tab';
 import { PortfolioPeriod, logo, securityRows } from './overview/portfolio-period';
 import { SecuritiesTab } from './overview/securities-tab';
@@ -116,6 +117,33 @@ export class PortfolioPage {
       params['to'] = h.to;
     }
     return { url: `/api/instruments/${id}/prices`, params };
+  });
+  /** The user's buys and sells of the open security in the period, shown as dots on its chart. */
+  protected readonly trades = httpResource<Trade[]>(() => {
+    const id = this.sheetId();
+    const h = this.period.history.value();
+    if (!id) return undefined;
+    const params: Record<string, string> = {};
+    if (h) {
+      params['from'] = h.from;
+      params['to'] = h.to;
+    }
+    return { url: `/api/instruments/${id}/trades`, params };
+  });
+  protected readonly tradeMarks = computed<ChartMark[]>(() => {
+    const t = this.i18n.t().planner.portfolioPage;
+    return (this.trades.value() ?? []).map((x) => ({
+      date: x.date,
+      kind: x.type,
+      text: t.trade(
+        x.type,
+        this.i18n.number(x.quantity, 4),
+        x.price != null
+          ? this.formatPrice(x.price)
+          : this.currencySettings.format(x.quantity ? x.amount / x.quantity : x.amount),
+        x.accountName,
+      ),
+    }));
   });
   protected readonly priceDates = computed(() => (this.prices.value() ?? []).map((x) => x.date));
   protected readonly priceSeries = computed<LineSeries[]>(() => [

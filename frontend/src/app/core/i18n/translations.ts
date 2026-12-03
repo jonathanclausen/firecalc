@@ -606,6 +606,8 @@ const da = {
       name: 'Papir',
       quantity: 'Antal',
       price: 'Kurs',
+      trade: (kind: 'buy' | 'sell', quantity: string, price: string, account: string) =>
+        `${kind === 'buy' ? 'Køb' : 'Salg'} ${quantity} stk. à ${price} · ${account}`,
       valueCol: 'Værdi',
       gainCol: 'Afkast',
       weight: 'Andel',
@@ -1545,6 +1547,8 @@ const en: Translations = {
       name: 'Security',
       quantity: 'Quantity',
       price: 'Price',
+      trade: (kind: 'buy' | 'sell', quantity: string, price: string, account: string) =>
+        `${kind === 'buy' ? 'Bought' : 'Sold'} ${quantity} at ${price} · ${account}`,
       valueCol: 'Value',
       gainCol: 'Return',
       weight: 'Weight',
