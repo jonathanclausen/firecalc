@@ -725,7 +725,7 @@ public class PortfolioTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal("Saxo", buy.GetProperty("accountName").GetString());
         var soldId = rows.First(r => r.GetProperty("symbol").GetString() == "SOLD.CO").GetProperty("instrumentId").GetString();
         var sold = (await client.GetFromJsonAsync<JsonElement>($"/api/instruments/{soldId}/trades?from={d0:yyyy-MM-dd}&to={d0.AddDays(4):yyyy-MM-dd}")).EnumerateArray().ToList();
-        Assert.Equal(["buy", "sell"], sold.Select(x => x.GetProperty("type").GetString()).ToArray());
+        Assert.Equal(["buy", "sell"], sold.Select(x => x.GetProperty("type").GetString()!).ToArray());
         Assert.Equal(600m, sold[1].GetProperty("amount").GetDecimal());
         var stranger = NewOwner();
         Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync($"/api/instruments/{perId}/prices")).StatusCode);
