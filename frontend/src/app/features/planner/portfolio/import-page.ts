@@ -56,9 +56,7 @@ export class ImportPage {
         .filter(([k, m]) => k !== own && m.accountId)
         .map(([, m]) => m.accountId),
     );
-    return this.investmentAccounts().filter(
-      (a) => !a.brokerAccountId && !taken.has(a.id),
-    );
+    return this.investmentAccounts().filter((a) => !a.brokerAccountId && !taken.has(a.id));
   }
 
   protected async chooseFile(input: HTMLInputElement) {

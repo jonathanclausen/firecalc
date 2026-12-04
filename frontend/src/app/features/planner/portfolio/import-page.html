@@ -58,14 +58,18 @@
                 @let m = mapping()[key(a.brokerAccount)];
                 <div class="mapping__row">
                   <div class="mapping__source">
-                    <strong>{{ a.brokerAccount ? p.brokerAccount(a.brokerAccount) : p.wholeFile }}</strong>
+                    <strong>{{
+                      a.brokerAccount ? p.brokerAccount(a.brokerAccount) : p.wholeFile
+                    }}</strong>
                     <small>{{ p.routeCounts(a.new, a.moved) }}</small>
                   </div>
                   <label class="form-field">
                     <span>{{ p.goesTo }}</span>
                     <select (change)="chooseTarget(a.brokerAccount, $any($event.target).value)">
                       @for (c of choices(a.brokerAccount); track c.id) {
-                        <option [value]="c.id" [selected]="m?.accountId === c.id">{{ c.name }}</option>
+                        <option [value]="c.id" [selected]="m?.accountId === c.id">
+                          {{ c.name }}
+                        </option>
                       }
                       <option value="new" [selected]="!m?.accountId">{{ p.newAccount }}</option>
                     </select>
