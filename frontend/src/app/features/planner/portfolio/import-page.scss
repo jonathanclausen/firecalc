@@ -97,3 +97,12 @@ td small {
 .nowrap {
   white-space: nowrap;
 }
+
+.routes {
+  margin: 6px 0 0;
+  padding-left: 18px;
+
+  small {
+    color: var(--text-muted);
+  }
+}

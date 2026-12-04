@@ -27,7 +27,12 @@
       }
       @if (done(); as d) {
         <div class="success" role="status">
-          <p>{{ d.new > 0 ? p.done(d.new) : p.nothing }}</p>
+          <p>
+            {{ d.new > 0 ? p.done(d.new) : d.moved > 0 ? '' : p.nothing }}
+            @if (d.moved > 0) {
+              {{ p.movedDone(d.moved) }}
+            }
+          </p>
           <a class="btn btn--primary" routerLink="/planner/portfolio">{{ p.toPortfolio }}</a>
         </div>
       }
@@ -58,6 +63,25 @@
       @if (preview(); as r) {
         <div class="preview">
           <p class="preview__summary">{{ p.summary(r.new, r.duplicates) }}</p>
+          @if (r.moved > 0) {
+            <p class="note">{{ p.moved(r.moved) }}</p>
+          }
+          @if (r.accounts.length > 1 || r.accounts[0]?.isNew) {
+            <div class="note">
+              <strong>{{ p.routesTitle }}</strong>
+              <ul class="routes">
+                @for (a of r.accounts; track a.brokerAccount) {
+                  <li>
+                    {{ a.brokerAccount }} → {{ a.accountName }}
+                    <small>
+                      ({{ a.isNew ? p.routeNew + ', ' : '' }}{{ t.taxPage.taxTypes[a.taxType] }}):
+                      {{ p.routeCounts(a.new, a.moved) }}
+                    </small>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
           @if (r.otherTypes.length > 0) {
             <p class="note">{{ p.otherTypes(r.otherTypes.join(', ')) }}</p>
           }
@@ -91,9 +115,9 @@
               </table>
             </div>
           }
-          @if (r.new > 0) {
+          @if (r.new > 0 || r.moved > 0) {
             <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="send(true)">
-              {{ p.confirm(r.new) }}
+              {{ r.new > 0 ? p.confirm(r.new) : p.confirmMove(r.moved) }}
             </button>
           } @else {
             <p class="muted">{{ p.nothing }}</p>

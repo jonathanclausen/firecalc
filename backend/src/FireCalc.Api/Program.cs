@@ -33,6 +33,7 @@ builder.Services.AddSingleton<PriceRefreshState>();
 builder.Services.AddScoped<PriceService>();
 builder.Services.AddScoped<PortfolioValuation>();
 builder.Services.AddScoped<PortfolioHistory>();
+builder.Services.AddScoped<TransactionImport>();
 builder.Services.AddHttpClient<IPositiveListSource, SkatPositiveListSource>(c =>
 {
     c.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; FireCalc/1.0)");

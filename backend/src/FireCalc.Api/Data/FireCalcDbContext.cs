@@ -43,6 +43,7 @@ public class FireCalcDbContext(DbContextOptions<FireCalcDbContext> options) : Db
             e.Property(a => a.Name).HasMaxLength(100);
             e.Property(a => a.Type).HasConversion<string>().HasMaxLength(20);
             e.Property(a => a.TaxType).HasConversion<string>().HasMaxLength(20).HasDefaultValue(AccountTaxType.Normal);
+            e.Property(a => a.BrokerAccountId).HasMaxLength(40);
         });
 
         b.Entity<AccountBalance>(e =>

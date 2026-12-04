@@ -686,6 +686,18 @@ const da = {
       done: (n: number) =>
         n === 1 ? '1 transaktion er importeret.' : `${n} transaktioner er importeret.`,
       nothing: 'Der er intet nyt at importere.',
+      moved: (n: number) =>
+        n === 1
+          ? '1 transaktion ligger på en anden konto og flyttes.'
+          : `${n} transaktioner ligger på en anden konto og flyttes.`,
+      movedDone: (n: number) =>
+        n === 1 ? '1 transaktion er flyttet.' : `${n} transaktioner er flyttet.`,
+      routesTitle: 'Filen har flere konti',
+      routeNew: 'ny konto',
+      routeCounts: (fresh: number, moved: number) =>
+        [fresh ? `${fresh} nye` : '', moved ? `${moved} flyttes` : ''].filter(Boolean).join(', ') ||
+        'intet nyt',
+      confirmMove: (n: number) => (n === 1 ? 'Flyt 1 transaktion' : `Flyt ${n} transaktioner`),
       toPortfolio: 'Se porteføljen',
       badFile: 'Filen kunne ikke læses som en transaktionseksport fra Nordnet eller Saxo.',
     },
@@ -1712,6 +1724,17 @@ const en: Translations = {
       confirm: (n: number) => (n === 1 ? 'Import 1 transaction' : `Import ${n} transactions`),
       done: (n: number) => (n === 1 ? '1 transaction imported.' : `${n} transactions imported.`),
       nothing: 'Nothing new to import.',
+      moved: (n: number) =>
+        n === 1
+          ? '1 transaction is in another account and will be moved.'
+          : `${n} transactions are in another account and will be moved.`,
+      movedDone: (n: number) => (n === 1 ? '1 transaction moved.' : `${n} transactions moved.`),
+      routesTitle: 'The file has several accounts',
+      routeNew: 'new account',
+      routeCounts: (fresh: number, moved: number) =>
+        [fresh ? `${fresh} new` : '', moved ? `${moved} moved` : ''].filter(Boolean).join(', ') ||
+        'nothing new',
+      confirmMove: (n: number) => (n === 1 ? 'Move 1 transaction' : `Move ${n} transactions`),
       toPortfolio: 'View portfolio',
       badFile: 'The file could not be read as a Nordnet or Saxo transaction export.',
     },

@@ -440,6 +440,19 @@ export interface ImportResult {
   rows: number;
   new: number;
   duplicates: number;
+  /** Rows found in another account and moved to the one their broker account belongs to. */
+  moved: number;
+  /** Where each broker account in the file goes (Saxo exports can hold the ASK and the depot). */
+  accounts: {
+    brokerAccount: string | null;
+    accountId: string | null;
+    accountName: string;
+    isNew: boolean;
+    taxType: AccountTaxType;
+    new: number;
+    moved: number;
+    duplicates: number;
+  }[];
   skipped: { line: number; reason: string }[];
   otherTypes: string[];
   preview: {
