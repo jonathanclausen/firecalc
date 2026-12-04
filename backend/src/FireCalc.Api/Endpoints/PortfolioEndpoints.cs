@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Security.Claims;
 using FireCalc.Api.Auth;
 using FireCalc.Api.Data;
@@ -36,6 +37,53 @@ public static class PortfolioEndpoints
         List<ImportIssue> Skipped, List<string> OtherTypes, List<ImportPreviewRow> Preview,
         /// <summary>Rows found in another of the user's accounts and moved to the one their broker account belongs to.</summary>
         int Moved, List<ImportTarget> Accounts);
+
+    private static async Task<IResult> ImportAsync(
+        User user, Account? account, string broker, bool commit, string? mappingJson, HttpRequest request,
+        FireCalcDbContext db, TransactionImport import, CancellationToken ct)
+    {
+        broker = broker.ToLowerInvariant();
+        if (broker is not ("nordnet" or "saxo")) return Results.NotFound();
+
+        List<ImportMapping>? mapping = null;
+        if (!string.IsNullOrWhiteSpace(mappingJson))
+        {
+            try { mapping = JsonSerializer.Deserialize<List<ImportMapping>>(mappingJson, MappingJson); }
+            catch (JsonException) { return Results.Problem("The account mapping isn't valid.", statusCode: StatusCodes.Status400BadRequest); }
+        }
+
+        using var buffer = new MemoryStream();
+        await request.Body.CopyToAsync(buffer, ct);
+        if (buffer.Length == 0) return Results.Problem("Choose a file to import.", statusCode: StatusCodes.Status400BadRequest);
+        if (buffer.Length > MaxImportBytes) return Results.Problem("The file is too large.", statusCode: StatusCodes.Status413PayloadTooLarge);
+
+        // Saxo's export is an .xlsx; Nordnet's is a CSV.
+        var parsed = broker == "saxo" ? SaxoXlsx.Parse(buffer.ToArray()) : NordnetCsv.Parse(buffer.ToArray(), user.Currency);
+        if (parsed.Error is not null) return Results.Problem(parsed.Error, statusCode: StatusCodes.Status400BadRequest);
+
+        ImportOutcome outcome;
+        try { outcome = await import.RunAsync(user, account, broker, parsed.Rows, mapping, commit, ct); }
+        catch (ImportMappingException e) { return Results.Problem(e.Message, statusCode: StatusCodes.Status400BadRequest); }
+        var fresh = outcome.Fresh;
+
+        return Results.Ok(new ImportResultDto(
+            commit,
+            parsed.Rows.Count,
+            fresh.Count,
+            parsed.Rows.Count - fresh.Count - outcome.Moved,
+            parsed.Skipped,
+            fresh.Where(r => r.Type == TransactionType.Other).Select(r => r.RawType).Distinct().ToList(),
+            fresh.OrderByDescending(r => r.Date).Take(20)
+                .Select(r => new ImportPreviewRow(r.Line, r.Date, r.Type, r.RawType, r.Name, r.Quantity, r.Amount))
+                .ToList(),
+            outcome.Moved,
+            outcome.Targets));
+    }
+
+    private static readonly JsonSerializerOptions MappingJson = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+    };
 
     private const int MaxImportBytes = 10 * 1024 * 1024;
 
@@ -124,39 +172,22 @@ public static class PortfolioEndpoints
 
         // The browser sends the file as the raw request body. Without ?commit=true nothing is saved,
         // and the response is a preview of what would be imported.
-        api.MapPost("/accounts/{accountId:guid}/import/{broker}", async (Guid accountId, string broker, bool? commit, HttpRequest request, ClaimsPrincipal principal, FireCalcDbContext db, TransactionImport import, CancellationToken ct) =>
+        api.MapPost("/accounts/{accountId:guid}/import/{broker}", async (Guid accountId, string broker, bool? commit, string? mapping, HttpRequest request, ClaimsPrincipal principal, FireCalcDbContext db, TransactionImport import, CancellationToken ct) =>
         {
-            broker = broker.ToLowerInvariant();
-            if (broker is not ("nordnet" or "saxo")) return Results.NotFound();
             var user = await db.GetOrCreateUserAsync(principal, ct);
             var account = await db.Accounts.SingleOrDefaultAsync(a => a.Id == accountId && a.UserId == user.Id, ct);
             if (account is null) return Results.NotFound();
             if (account.Type != AccountType.Investment) return NotInvestment();
+            return await ImportAsync(user, account, broker, commit == true, mapping, request, db, import, ct);
+        });
 
-            using var buffer = new MemoryStream();
-            await request.Body.CopyToAsync(buffer, ct);
-            if (buffer.Length == 0) return Results.Problem("Choose a file to import.", statusCode: StatusCodes.Status400BadRequest);
-            if (buffer.Length > MaxImportBytes) return Results.Problem("The file is too large.", statusCode: StatusCodes.Status413PayloadTooLarge);
-
-            // Saxo's export is an .xlsx; Nordnet's is a CSV.
-            var parsed = broker == "saxo" ? SaxoXlsx.Parse(buffer.ToArray()) : NordnetCsv.Parse(buffer.ToArray(), user.Currency);
-            if (parsed.Error is not null) return Results.Problem(parsed.Error, statusCode: StatusCodes.Status400BadRequest);
-
-            var outcome = await import.RunAsync(user, account, broker, parsed.Rows, commit == true, ct);
-            var fresh = outcome.Fresh;
-
-            return Results.Ok(new ImportResultDto(
-                commit == true,
-                parsed.Rows.Count,
-                fresh.Count,
-                parsed.Rows.Count - fresh.Count - outcome.Moved,
-                parsed.Skipped,
-                fresh.Where(r => r.Type == TransactionType.Other).Select(r => r.RawType).Distinct().ToList(),
-                fresh.OrderByDescending(r => r.Date).Take(20)
-                    .Select(r => new ImportPreviewRow(r.Line, r.Date, r.Type, r.RawType, r.Name, r.Quantity, r.Amount))
-                    .ToList(),
-                outcome.Moved,
-                outcome.Targets));
+        // The same without picking an account first: the file says where rows go, and ?mapping= (JSON, a list of
+        // ImportMapping) carries the person's choices for broker accounts seen for the first time. Missing
+        // accounts are created.
+        api.MapPost("/import/{broker}", async (string broker, bool? commit, string? mapping, HttpRequest request, ClaimsPrincipal principal, FireCalcDbContext db, TransactionImport import, CancellationToken ct) =>
+        {
+            var user = await db.GetOrCreateUserAsync(principal, ct);
+            return await ImportAsync(user, null, broker, commit == true, mapping, request, db, import, ct);
         });
 
         // The phone-friendly way to keep a portfolio current: say how many shares you now own. The change is

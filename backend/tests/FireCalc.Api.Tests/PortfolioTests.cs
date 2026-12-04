@@ -780,4 +780,54 @@ public class PortfolioTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(0, again.GetProperty("moved").GetInt32());
         Assert.Equal(2, (await client.GetFromJsonAsync<JsonElement>("/api/accounts")).GetArrayLength());
     }
+
+    [Fact]
+    public async Task Import_without_an_account_creates_them_and_follows_the_mapping()
+    {
+        var client = NewOwner();
+        object[] Row(string konto, string tradeId, string evt, decimal amount, string name = "", string isin = "", string type = "Handel") =>
+            ["1", new DateOnly(2026, 11, 11), new DateOnly(2026, 11, 13), konto, tradeId, type, evt, amount, "DKK", 1, name, "", isin, "DKK", "Stock"];
+        var file = SaxoWorkbook(("Transaktioner", NewSaxoHeader,
+        [
+            Row("116642", "1001", "Købt 10 @ 100 DKK", -1000m, "Novo Nordisk B", "DK0062498333"),
+            Row("116642ASK", "2001", "Købt 5 @ 200 DKK", -1000m, "Vestas", "DK0061539921"),
+            Row("777", "3001", "Indbetaling", 300m, type: "Kontantoverførsel"),
+        ]));
+
+        // With no accounts at all, the preview suggests new ones, all seen for the first time.
+        var preview = await (await client.PostAsync("/api/import/saxo", new ByteArrayContent(file))).Content.ReadFromJsonAsync<JsonElement>();
+        var targets = preview.GetProperty("accounts").EnumerateArray().ToDictionary(t => t.GetProperty("brokerAccount").GetString()!);
+        Assert.All(targets.Values, t => Assert.True(t.GetProperty("firstTime").GetBoolean() && t.GetProperty("isNew").GetBoolean()));
+        Assert.Equal("Saxo", targets["116642"].GetProperty("accountName").GetString());
+        Assert.Equal("Saxo aktiesparekonto", targets["116642ASK"].GetProperty("accountName").GetString());
+        Assert.Equal("Saxo 777", targets["777"].GetProperty("accountName").GetString());
+
+        // The person renames the ASK, sends 777 to an existing savings depot and keeps the rest.
+        var other = await CreateAccount(client, "Børneopsparing");
+        var mapping = JsonSerializer.Serialize(new object[]
+        {
+            new { brokerAccount = "116642ASK", accountId = (string?)null, name = "Min ASK", taxType = "stockSavings" },
+            new { brokerAccount = "777", accountId = other, name = (string?)null, taxType = (string?)null },
+        });
+        var url = $"/api/import/saxo?commit=true&mapping={Uri.EscapeDataString(mapping)}";
+        var result = await (await client.PostAsync(url, new ByteArrayContent(file))).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(3, result.GetProperty("new").GetInt32());
+
+        var accounts = (await client.GetFromJsonAsync<JsonElement>("/api/accounts")).EnumerateArray()
+            .ToDictionary(a => a.GetProperty("name").GetString()!);
+        Assert.Equal(["Børneopsparing", "Min ASK", "Saxo"], accounts.Keys.Order().ToArray());
+        Assert.Equal("stockSavings", accounts["Min ASK"].GetProperty("taxType").GetString());
+
+        // Next time everything is known, so nothing asks again.
+        var again = await (await client.PostAsync("/api/import/saxo", new ByteArrayContent(file))).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(0, again.GetProperty("new").GetInt32());
+        Assert.All(again.GetProperty("accounts").EnumerateArray(), t => Assert.False(t.GetProperty("firstTime").GetBoolean()));
+        Assert.Equal(other, again.GetProperty("accounts").EnumerateArray().Single(t => t.GetProperty("brokerAccount").GetString() == "777").GetProperty("accountId").GetString());
+
+        // Someone else's account can't be a target.
+        var bad = JsonSerializer.Serialize(new[] { new { brokerAccount = (string?)null, accountId = Guid.NewGuid() } });
+        var file2 = SaxoWorkbook(("Transaktioner", NewSaxoHeader.Where(h => h != "Konto ID").ToArray(),
+            [Row("x", "4001", "Indbetaling", 1m, type: "Kontantoverførsel").Where((_, i) => i != 3).ToArray()]));
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync($"/api/import/saxo?mapping={Uri.EscapeDataString(bad)}", new ByteArrayContent(file2))).StatusCode);
+    }
 }

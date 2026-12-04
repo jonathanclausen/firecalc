@@ -12,13 +12,6 @@
   <p class="alert" role="alert">{{ t.error }}</p>
 } @else if (!accounts.hasValue()) {
   <p class="muted">{{ t.loading }}</p>
-} @else if (investmentAccounts().length === 0) {
-  <section class="card empty">
-    <p>{{ t.portfolioPage.noInvestmentAccount }}</p>
-    <a class="btn btn--primary" routerLink="/planner/accounts">{{
-      t.portfolioPage.createAccount
-    }}</a>
-  </section>
 } @else {
   <div class="layout">
     <section class="card form">
@@ -36,15 +29,6 @@
           <a class="btn btn--primary" routerLink="/planner/portfolio">{{ p.toPortfolio }}</a>
         </div>
       }
-
-      <label class="form-field">
-        <span>{{ p.account }}</span>
-        <select (change)="chooseAccount($any($event.target).value)">
-          @for (a of investmentAccounts(); track a.id) {
-            <option [value]="a.id" [selected]="a.id === accountId()">{{ a.name }}</option>
-          }
-        </select>
-      </label>
 
       <label class="form-field">
         <span>{{ p.file }}</span>
@@ -66,18 +50,66 @@
           @if (r.moved > 0) {
             <p class="note">{{ p.moved(r.moved) }}</p>
           }
-          @if (r.accounts.length > 1 || r.accounts[0]?.isNew) {
+          @if (firstTime().length > 0) {
+            <div class="mapping">
+              <h3>{{ p.mappingTitle }}</h3>
+              <p class="muted">{{ p.mappingHint }}</p>
+              @for (a of firstTime(); track key(a.brokerAccount)) {
+                @let m = mapping()[key(a.brokerAccount)];
+                <div class="mapping__row">
+                  <div class="mapping__source">
+                    <strong>{{ a.brokerAccount ? p.brokerAccount(a.brokerAccount) : p.wholeFile }}</strong>
+                    <small>{{ p.routeCounts(a.new, a.moved) }}</small>
+                  </div>
+                  <label class="form-field">
+                    <span>{{ p.goesTo }}</span>
+                    <select (change)="chooseTarget(a.brokerAccount, $any($event.target).value)">
+                      @for (c of choices(a.brokerAccount); track c.id) {
+                        <option [value]="c.id" [selected]="m?.accountId === c.id">{{ c.name }}</option>
+                      }
+                      <option value="new" [selected]="!m?.accountId">{{ p.newAccount }}</option>
+                    </select>
+                  </label>
+                  @if (!m?.accountId) {
+                    <div class="mapping__new">
+                      <label class="form-field">
+                        <span>{{ p.newName }}</span>
+                        <input
+                          type="text"
+                          maxlength="100"
+                          [value]="m?.name ?? a.accountName"
+                          (input)="setName(a.brokerAccount, $any($event.target).value)"
+                        />
+                      </label>
+                      <label class="form-field">
+                        <span>{{ p.newType }}</span>
+                        <select (change)="setTaxType(a.brokerAccount, $any($event.target).value)">
+                          @for (tt of taxTypes; track tt) {
+                            <option [value]="tt" [selected]="(m?.taxType ?? a.taxType) === tt">
+                              {{ t.taxPage.taxTypes[tt] }}
+                            </option>
+                          }
+                        </select>
+                      </label>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+          @if (r.accounts.length > 1 && firstTime().length < r.accounts.length) {
             <div class="note">
               <strong>{{ p.routesTitle }}</strong>
               <ul class="routes">
                 @for (a of r.accounts; track a.brokerAccount) {
-                  <li>
-                    {{ a.brokerAccount }} → {{ a.accountName }}
-                    <small>
-                      ({{ a.isNew ? p.routeNew + ', ' : '' }}{{ t.taxPage.taxTypes[a.taxType] }}):
-                      {{ p.routeCounts(a.new, a.moved) }}
-                    </small>
-                  </li>
+                  @if (!a.firstTime) {
+                    <li>
+                      {{ a.brokerAccount }} → {{ a.accountName }}
+                      <small>
+                        ({{ t.taxPage.taxTypes[a.taxType] }}): {{ p.routeCounts(a.new, a.moved) }}
+                      </small>
+                    </li>
+                  }
                 }
               </ul>
             </div>

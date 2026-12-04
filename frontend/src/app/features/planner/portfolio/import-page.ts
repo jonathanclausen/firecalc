@@ -1,7 +1,13 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Account, ImportResult, PlannerApi } from '../../../core/api/planner-api';
+import {
+  Account,
+  AccountTaxType,
+  ImportMapping,
+  ImportResult,
+  PlannerApi,
+} from '../../../core/api/planner-api';
 import { Auth } from '../../../core/auth/auth';
 import { I18n } from '../../../core/i18n/i18n';
 import { CurrencySettings } from '../../../core/settings/currency';
@@ -24,44 +30,100 @@ export class ImportPage {
     (this.accounts.value() ?? []).filter((a) => a.type === 'investment'),
   );
 
-  protected readonly accountId = signal('');
   protected readonly file = signal<{ name: string; data: ArrayBuffer } | null>(null);
   protected readonly preview = signal<ImportResult | null>(null);
   protected readonly done = signal<ImportResult | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** The person's choices for broker accounts seen for the first time, by broker account ('' = the whole file). */
+  protected readonly mapping = signal<Record<string, ImportMapping>>({});
+  protected readonly taxTypes: AccountTaxType[] = ['normal', 'stockSavings', 'pension'];
 
-  constructor() {
-    effect(() => {
-      const first = this.investmentAccounts()[0];
-      if (first && !this.accountId()) this.accountId.set(first.id);
-    });
+  /** Broker accounts in the file the app hasn't seen before. */
+  protected readonly firstTime = computed(() =>
+    (this.preview()?.accounts ?? []).filter((a) => a.firstTime),
+  );
+
+  protected key(brokerAccount: string | null) {
+    return brokerAccount ?? '';
   }
 
-  protected chooseAccount(id: string) {
-    this.accountId.set(id);
-    this.preview.set(null);
-    this.done.set(null);
+  /** Accounts a new broker account can go to: not linked to another one, and not picked for another row. */
+  protected choices(brokerAccount: string | null) {
+    const own = this.key(brokerAccount);
+    const taken = new Set(
+      Object.entries(this.mapping())
+        .filter(([k, m]) => k !== own && m.accountId)
+        .map(([, m]) => m.accountId),
+    );
+    return this.investmentAccounts().filter(
+      (a) => !a.brokerAccountId && !taken.has(a.id),
+    );
   }
 
   protected async chooseFile(input: HTMLInputElement) {
     const f = input.files?.[0];
     this.preview.set(null);
     this.done.set(null);
+    this.mapping.set({});
     this.file.set(f ? { name: f.name, data: await f.arrayBuffer() } : null);
     if (f) await this.send(false);
   }
 
+  /** Picks an existing account ('new' for a new one) and refreshes the preview, whose counts depend on it. */
+  protected async chooseTarget(brokerAccount: string | null, value: string) {
+    const current = this.mapping()[this.key(brokerAccount)];
+    this.update(brokerAccount, {
+      accountId: value === 'new' ? null : value,
+      name: current?.name ?? null,
+      taxType: current?.taxType ?? null,
+    });
+    await this.send(false);
+  }
+
+  protected setName(brokerAccount: string | null, name: string) {
+    this.update(brokerAccount, { name });
+  }
+
+  protected async setTaxType(brokerAccount: string | null, taxType: AccountTaxType) {
+    this.update(brokerAccount, { taxType });
+    await this.send(false);
+  }
+
+  private update(brokerAccount: string | null, change: Partial<ImportMapping>) {
+    const key = this.key(brokerAccount);
+    const empty: ImportMapping = { brokerAccount, accountId: null, name: null, taxType: null };
+    this.mapping.update((all) => ({ ...all, [key]: { ...(all[key] ?? empty), ...change } }));
+  }
+
+  /** Fills in the server's suggestion for rows the person hasn't touched, so the form shows what will happen. */
+  private remember(result: ImportResult) {
+    for (const a of result.accounts.filter((x) => x.firstTime)) {
+      const key = this.key(a.brokerAccount);
+      const current = this.mapping()[key];
+      if (current && current.accountId) continue;
+      this.update(a.brokerAccount, {
+        accountId: a.isNew ? null : a.accountId,
+        name: current?.name ?? (a.isNew ? a.accountName : null),
+        taxType: current?.taxType ?? a.taxType,
+      });
+    }
+  }
+
   protected send(commit: boolean) {
     const file = this.file();
-    if (!file || !this.accountId()) return;
+    if (!file) return;
     return this.run(async () => {
-      const result = await this.api.importTransactions(this.accountId(), file.data, commit);
+      const mapping = Object.values(this.mapping());
+      const result = await this.api.importTransactions(file.data, commit, mapping);
       if (commit) {
         this.done.set(result);
         this.preview.set(null);
         this.file.set(null);
+        this.mapping.set({});
+        this.accounts.reload();
       } else {
+        this.remember(result);
         this.preview.set(result);
       }
     });

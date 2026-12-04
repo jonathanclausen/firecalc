@@ -12,7 +12,7 @@ public static class AccountEndpoints
     /// latest balance entered by hand. For a loan, <see cref="Balance"/> is what is owed. Homes are not accounts;
     /// see <see cref="HomeEndpoints"/>.
     /// </summary>
-    public record AccountDto(Guid Id, string Name, AccountType Type, bool Archived, bool Tracked = false, decimal? Balance = null, DateOnly? BalanceDate = null, AccountTaxType TaxType = AccountTaxType.Normal);
+    public record AccountDto(Guid Id, string Name, AccountType Type, bool Archived, bool Tracked = false, decimal? Balance = null, DateOnly? BalanceDate = null, AccountTaxType TaxType = AccountTaxType.Normal, string? BrokerAccountId = null);
     public record BalanceDto(DateOnly Date, decimal Balance);
     public record SaveBalanceRequest(DateOnly? Date, decimal? Balance);
     public record CreateAccountRequest(string? Name, AccountType? Type, AccountTaxType? TaxType = null);
@@ -37,7 +37,7 @@ public static class AccountEndpoints
                 })
                 .Select(x => new AccountDto(
                     x.Account.Id, x.Account.Name, x.Account.Type, x.Account.Archived, x.Tracked,
-                    x.Latest == null ? null : x.Latest.Balance, x.Latest == null ? null : x.Latest.Date, x.Account.TaxType))
+                    x.Latest == null ? null : x.Latest.Balance, x.Latest == null ? null : x.Latest.Date, x.Account.TaxType, x.Account.BrokerAccountId))
                 .ToListAsync(ct);
         });
 

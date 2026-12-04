@@ -45,6 +45,8 @@ export interface Account {
   balanceDate: string | null;
   /** How an investment account is taxed. */
   taxType: AccountTaxType;
+  /** The broker's id for the account (Saxo's "Konto ID") once an import has linked it. */
+  brokerAccountId?: string | null;
 }
 
 /** Frie midler, aktiesparekonto, or pension (left out of the tax page). */
@@ -435,6 +437,14 @@ export interface SymbolMatch {
   type: string | null;
 }
 
+/** Where a broker account seen for the first time goes: an existing account, or a new one (accountId null). */
+export interface ImportMapping {
+  brokerAccount: string | null;
+  accountId: string | null;
+  name: string | null;
+  taxType: AccountTaxType | null;
+}
+
 export interface ImportResult {
   committed: boolean;
   rows: number;
@@ -452,6 +462,8 @@ export interface ImportResult {
     new: number;
     moved: number;
     duplicates: number;
+    /** Not seen before: the person can say where it goes. */
+    firstTime: boolean;
   }[];
   skipped: { line: number; reason: string }[];
   otherTypes: string[];
@@ -612,14 +624,17 @@ export class PlannerApi {
     );
   }
 
-  /** Sends a Nordnet export as-is. Without commit the server only answers what it would import. */
-  /** Imports a broker export; Saxo's is an .xlsx (a zip, starting "PK"), Nordnet's a CSV. */
-  importTransactions(accountId: string, file: ArrayBuffer, commit: boolean) {
+  /**
+   * Imports a broker export; Saxo's is an .xlsx (a zip, starting "PK"), Nordnet's a CSV. Without commit the
+   * server only answers what it would import. The mapping says where broker accounts seen for the first time go;
+   * accounts that don't exist yet are created.
+   */
+  importTransactions(file: ArrayBuffer, commit: boolean, mapping: ImportMapping[] = []) {
     const head = new Uint8Array(file.slice(0, 2));
     const broker = head[0] === 0x50 && head[1] === 0x4b ? 'saxo' : 'nordnet';
     return firstValueFrom(
-      this.http.post<ImportResult>(`/api/accounts/${accountId}/import/${broker}`, file, {
-        params: { commit },
+      this.http.post<ImportResult>(`/api/import/${broker}`, file, {
+        params: mapping.length ? { commit, mapping: JSON.stringify(mapping) } : { commit },
         headers: { 'Content-Type': 'application/octet-stream' },
       }),
     );

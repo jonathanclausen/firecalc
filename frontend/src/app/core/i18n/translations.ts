@@ -693,6 +693,15 @@ const da = {
       movedDone: (n: number) =>
         n === 1 ? '1 transaktion er flyttet.' : `${n} transaktioner er flyttet.`,
       routesTitle: 'Filen har flere konti',
+      mappingTitle: 'Hvor skal kontiene hen?',
+      mappingHint:
+        'Første gang en konto fra filen dukker op, vælger du, hvor den hører til. Valget huskes til næste import.',
+      brokerAccount: (id: string) => `Konto ${id}`,
+      wholeFile: 'Transaktionerne i filen',
+      goesTo: 'Læg i',
+      newAccount: 'Ny konto',
+      newName: 'Navn på den nye konto',
+      newType: 'Type',
       routeNew: 'ny konto',
       routeCounts: (fresh: number, moved: number) =>
         [fresh ? `${fresh} nye` : '', moved ? `${moved} flyttes` : ''].filter(Boolean).join(', ') ||
@@ -1730,6 +1739,15 @@ const en: Translations = {
           : `${n} transactions are in another account and will be moved.`,
       movedDone: (n: number) => (n === 1 ? '1 transaction moved.' : `${n} transactions moved.`),
       routesTitle: 'The file has several accounts',
+      mappingTitle: 'Where should the accounts go?',
+      mappingHint:
+        'The first time an account from the file shows up, choose where it belongs. The choice is remembered for the next import.',
+      brokerAccount: (id: string) => `Account ${id}`,
+      wholeFile: 'The transactions in the file',
+      goesTo: 'Put in',
+      newAccount: 'New account',
+      newName: 'Name of the new account',
+      newType: 'Type',
       routeNew: 'new account',
       routeCounts: (fresh: number, moved: number) =>
         [fresh ? `${fresh} new` : '', moved ? `${moved} moved` : ''].filter(Boolean).join(', ') ||

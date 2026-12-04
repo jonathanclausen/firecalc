@@ -106,3 +106,55 @@ td small {
     color: var(--text-muted);
   }
 }
+
+.mapping {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+
+  h3,
+  p {
+    margin: 0;
+  }
+
+  p {
+    font-size: 0.8125rem;
+  }
+}
+
+.mapping__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 10px 16px;
+  align-items: end;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-input);
+
+  @media (max-width: 560px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.mapping__source {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-self: center;
+
+  small {
+    color: var(--text-secondary);
+  }
+}
+
+.mapping__new {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 10px;
+
+  @media (max-width: 560px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
