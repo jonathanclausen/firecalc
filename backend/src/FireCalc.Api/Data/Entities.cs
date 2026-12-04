@@ -41,9 +41,21 @@ public class Account
     public required string Name { get; set; }
     public AccountType Type { get; set; }
     public bool Archived { get; set; }
+    /// <summary>How an investment account is taxed: frie midler, aktiesparekonto or pension.</summary>
+    public AccountTaxType TaxType { get; set; }
     /// <summary>Example data from "Prøv med eksempeldata"; removed together in one go.</summary>
     public bool IsDemo { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
+public enum AccountTaxType
+{
+    /// <summary>Frie midler: shares on the realisation principle, funds on lager, on the tax return.</summary>
+    Normal,
+    /// <summary>Aktiesparekonto: 17 % of the whole account's yearly return, paid by the bank.</summary>
+    StockSavings,
+    /// <summary>Pension (PAL-skat, paid by the pension provider). Left out of the tax page.</summary>
+    Pension,
 }
 
 /// <summary>
@@ -213,6 +225,8 @@ public class Instrument
     public required string Name { get; set; }
     /// <summary>Currency the price is quoted in, as reported by the price source.</summary>
     public string? Currency { get; set; }
+    /// <summary>The price source's kind of security (EQUITY, ETF, MUTUALFUND), used to guess how it is taxed.</summary>
+    public string? QuoteType { get; set; }
     /// <summary>When prices were last fetched (successfully or not), so we don't ask too often.</summary>
     public DateTimeOffset? PricesCheckedAt { get; set; }
 }
@@ -263,4 +277,58 @@ public class PortfolioTransaction
     /// <summary>The broker's own id for the row, used to skip rows already imported.</summary>
     public string? ExternalId { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+}
+
+/// <summary>How a security held in frie midler is taxed in Denmark.</summary>
+public enum TaxCategory
+{
+    /// <summary>Shares and Danish distributing funds: gains when sold (realisationsprincippet), aktieindkomst.</summary>
+    Realized,
+    /// <summary>Funds on SKAT's list of aktiebaserede investeringsselskaber: yearly change (lager), aktieindkomst.</summary>
+    PositiveList,
+    /// <summary>Other investment companies (funds not on the list): yearly change (lager), kapitalindkomst.</summary>
+    CapitalIncome,
+}
+
+/// <summary>A user's own choice of how a security is taxed, when the guess is wrong.</summary>
+public class InstrumentTaxChoice
+{
+    public Guid UserId { get; set; }
+    public Guid InstrumentId { get; set; }
+    public TaxCategory Category { get; set; }
+}
+
+/// <summary>
+/// One ISIN on SKAT's list of aktiebaserede investeringsselskaber (the "positivliste") for a calendar year.
+/// Shared data, refreshed from skat.dk.
+/// </summary>
+public class PositiveListEntry
+{
+    public int Year { get; set; }
+    public required string Isin { get; set; }
+    public required string Name { get; set; }
+}
+
+/// <summary>When the positive list was last fetched, and the file it came from.</summary>
+public class PositiveListImport
+{
+    public int Id { get; set; }
+    public DateTimeOffset FetchedAt { get; set; }
+    public required string Source { get; set; }
+    public int Entries { get; set; }
+}
+
+/// <summary>A user's inputs for one tax year that the transactions can't tell.</summary>
+public class TaxSettings
+{
+    public Guid UserId { get; set; }
+    public int Year { get; set; }
+    /// <summary>Married couples share a doubled progression limit for aktieindkomst.</summary>
+    public bool Married { get; set; }
+    /// <summary>Unused losses on listed shares from earlier years (fremført tab), in the user's currency.</summary>
+    public decimal CarriedLoss { get; set; }
+    /// <summary>Negative aktiesparekonto tax carried forward from earlier years.</summary>
+    public decimal StockSavingsCarriedTax { get; set; }
+    /// <summary>The marginal rate on positive kapitalindkomst, which depends on the rest of the person's income.</summary>
+    public decimal CapitalIncomeRatePct { get; set; } = FireCalc.Api.Tax.TaxRules.DefaultCapitalIncomeRatePct;
 }

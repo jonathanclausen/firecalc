@@ -12,11 +12,12 @@ public static class AccountEndpoints
     /// latest balance entered by hand. For a loan, <see cref="Balance"/> is what is owed. Homes are not accounts;
     /// see <see cref="HomeEndpoints"/>.
     /// </summary>
-    public record AccountDto(Guid Id, string Name, AccountType Type, bool Archived, bool Tracked = false, decimal? Balance = null, DateOnly? BalanceDate = null);
+    public record AccountDto(Guid Id, string Name, AccountType Type, bool Archived, bool Tracked = false, decimal? Balance = null, DateOnly? BalanceDate = null, AccountTaxType TaxType = AccountTaxType.Normal);
     public record BalanceDto(DateOnly Date, decimal Balance);
     public record SaveBalanceRequest(DateOnly? Date, decimal? Balance);
-    public record CreateAccountRequest(string? Name, AccountType? Type);
-    public record UpdateAccountRequest(string? Name, AccountType? Type, bool Archived);
+    public record CreateAccountRequest(string? Name, AccountType? Type, AccountTaxType? TaxType = null);
+    /// <summary>TaxType left out keeps the account's current one.</summary>
+    public record UpdateAccountRequest(string? Name, AccountType? Type, bool Archived, AccountTaxType? TaxType = null);
 
     public static void MapAccountEndpoints(this RouteGroupBuilder api)
     {
@@ -36,7 +37,7 @@ public static class AccountEndpoints
                 })
                 .Select(x => new AccountDto(
                     x.Account.Id, x.Account.Name, x.Account.Type, x.Account.Archived, x.Tracked,
-                    x.Latest == null ? null : x.Latest.Balance, x.Latest == null ? null : x.Latest.Date))
+                    x.Latest == null ? null : x.Latest.Balance, x.Latest == null ? null : x.Latest.Date, x.Account.TaxType))
                 .ToListAsync(ct);
         });
 
@@ -51,6 +52,7 @@ public static class AccountEndpoints
                 UserId = user.Id,
                 Name = req.Name!.Trim(),
                 Type = req.Type!.Value,
+                TaxType = req.TaxType ?? AccountTaxType.Normal,
             };
             db.Accounts.Add(account);
             await db.SaveChangesAsync(ct);
@@ -69,6 +71,7 @@ public static class AccountEndpoints
             account.Name = req.Name!.Trim();
             account.Type = req.Type!.Value;
             account.Archived = req.Archived;
+            if (req.TaxType is { } taxType) account.TaxType = taxType;
             await db.SaveChangesAsync(ct);
             return Results.Ok(ToDto(account));
         });
@@ -137,7 +140,7 @@ public static class AccountEndpoints
         });
     }
 
-    private static AccountDto ToDto(Account a) => new(a.Id, a.Name, a.Type, a.Archived);
+    private static AccountDto ToDto(Account a) => new(a.Id, a.Name, a.Type, a.Archived, TaxType: a.TaxType);
 
     private static Validation Validate(string? name, AccountType? type) => new Validation()
         .Check(!string.IsNullOrWhiteSpace(name), "name", "Name is required.")

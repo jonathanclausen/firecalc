@@ -19,6 +19,10 @@ public class FireCalcDbContext(DbContextOptions<FireCalcDbContext> options) : Db
     public DbSet<InstrumentPrice> InstrumentPrices => Set<InstrumentPrice>();
     public DbSet<FxRate> FxRates => Set<FxRate>();
     public DbSet<PortfolioTransaction> Transactions => Set<PortfolioTransaction>();
+    public DbSet<InstrumentTaxChoice> InstrumentTaxChoices => Set<InstrumentTaxChoice>();
+    public DbSet<PositiveListEntry> PositiveListEntries => Set<PositiveListEntry>();
+    public DbSet<PositiveListImport> PositiveListImports => Set<PositiveListImport>();
+    public DbSet<TaxSettings> TaxSettings => Set<TaxSettings>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -38,6 +42,7 @@ public class FireCalcDbContext(DbContextOptions<FireCalcDbContext> options) : Db
             e.HasIndex(a => a.UserId);
             e.Property(a => a.Name).HasMaxLength(100);
             e.Property(a => a.Type).HasConversion<string>().HasMaxLength(20);
+            e.Property(a => a.TaxType).HasConversion<string>().HasMaxLength(20).HasDefaultValue(AccountTaxType.Normal);
         });
 
         b.Entity<AccountBalance>(e =>
@@ -125,6 +130,7 @@ public class FireCalcDbContext(DbContextOptions<FireCalcDbContext> options) : Db
             e.Property(i => i.Symbol).HasMaxLength(32);
             e.Property(i => i.Name).HasMaxLength(200);
             e.Property(i => i.Currency).HasMaxLength(3);
+            e.Property(i => i.QuoteType).HasMaxLength(20);
         });
 
         b.Entity<InstrumentPrice>(e =>
@@ -157,6 +163,35 @@ public class FireCalcDbContext(DbContextOptions<FireCalcDbContext> options) : Db
             e.Property(t => t.Note).HasMaxLength(500);
             e.Property(t => t.Source).HasMaxLength(20);
             e.Property(t => t.ExternalId).HasMaxLength(64);
+        });
+
+        b.Entity<InstrumentTaxChoice>(e =>
+        {
+            e.HasKey(x => new { x.UserId, x.InstrumentId });
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Instrument>().WithMany().HasForeignKey(x => x.InstrumentId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(x => x.Category).HasConversion<string>().HasMaxLength(20);
+        });
+
+        b.Entity<PositiveListEntry>(e =>
+        {
+            e.HasKey(x => new { x.Year, x.Isin });
+            e.Property(x => x.Isin).HasMaxLength(12);
+            e.Property(x => x.Name).HasMaxLength(300);
+        });
+
+        b.Entity<PositiveListImport>(e =>
+        {
+            e.Property(x => x.Source).HasMaxLength(500);
+        });
+
+        b.Entity<TaxSettings>(e =>
+        {
+            e.HasKey(x => new { x.UserId, x.Year });
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(x => x.CarriedLoss).HasPrecision(18, 2);
+            e.Property(x => x.StockSavingsCarriedTax).HasPrecision(18, 2);
+            e.Property(x => x.CapitalIncomeRatePct).HasPrecision(5, 2);
         });
     }
 }

@@ -1,0 +1,430 @@
+@let p = i18n.t().planner.taxPage;
+@let d = data();
+<header class="intro">
+  <div>
+    <p class="eyebrow">{{ i18n.t().planner.tools }}</p>
+    <h1>{{ p.title(year()) }}</h1>
+    <p class="lede">{{ year() === currentYear ? p.ledeCurrent : p.lede }}</p>
+  </div>
+</header>
+
+<div class="years" role="radiogroup" [attr.aria-label]="p.year">
+  @for (y of years; track y) {
+    <button
+      type="button"
+      role="radio"
+      [attr.aria-checked]="year() === y"
+      [class.active]="year() === y"
+      (click)="selectYear(y)"
+    >
+      {{ y }}
+    </button>
+  }
+</div>
+
+@if (error()) {
+  <p class="alert" role="alert">{{ error() }}</p>
+}
+
+@if (report.error() && !d) {
+  <p class="alert" role="alert">{{ i18n.t().planner.error }}</p>
+} @else if (!d) {
+  <p class="muted loading" role="status">
+    <span class="spinner" aria-hidden="true"></span> {{ i18n.t().planner.loading }}
+  </p>
+} @else if (!hasAnything()) {
+  <section class="card empty">
+    <h2>{{ p.noneTitle }}</h2>
+    <p>{{ p.none }}</p>
+    <a class="btn btn--primary" routerLink="/planner/portfolio">{{ p.toPortfolio }}</a>
+  </section>
+} @else {
+  @let r = d.result;
+  <div class="body" [class.body--loading]="report.isLoading() || saving()">
+    <section class="headline" [attr.aria-label]="p.total">
+      <span class="muted">{{ p.total }}</span>
+      <strong class="value">{{ money(r.totalTax) }}</strong>
+      <div class="meta">
+        <span class="pill">{{ p.estimate }}</span>
+        <small class="muted">
+          {{ p.pricesTo(i18n.date(r.asOf)) }} ·
+          @if (d.positiveList.fetchedAt) {
+            {{ p.listFrom(i18n.date(d.positiveList.fetchedAt.slice(0, 10))) }}
+            @if (d.positiveList.listYear && d.positiveList.listYear !== r.year) {
+              ({{ p.listYear(d.positiveList.listYear) }})
+            }
+          } @else {
+            {{ p.listMissing }}
+          }
+        </small>
+      </div>
+      @if (r.withheldDividendTax > 0) {
+        <small class="muted">{{ p.withheld(money(r.withheldDividendTax)) }}</small>
+      }
+      @if (!r.rulesKnown) {
+        <small class="muted">{{ p.rulesUnknown(r.year) }}</small>
+      }
+    </section>
+
+    @if (parts().length) {
+      <div class="stack" aria-hidden="true">
+        @for (part of parts(); track part.key) {
+          <span [class]="'stack__' + part.key" [style.width.%]="part.pct"></span>
+        }
+      </div>
+      <ul class="legend">
+        <li><i class="stack__share"></i>{{ p.shareIncome }} {{ money(r.shareIncome.tax) }}</li>
+        @if (r.capitalIncome.total !== 0) {
+          <li>
+            <i class="stack__capital"></i>{{ p.capitalIncome }} {{ money(r.capitalIncome.tax) }}
+          </li>
+        }
+        @if (r.stockSavings.accounts.length) {
+          <li>
+            <i class="stack__savings"></i>{{ p.stockSavings }} {{ money(r.stockSavings.tax) }}
+          </li>
+        }
+      </ul>
+    }
+
+    <div class="grid">
+      <section class="card">
+        <div class="card__title">
+          <h2>{{ p.shareIncome }}</h2>
+          <strong [class]="tone(r.shareIncome.total)">{{ money(r.shareIncome.total) }}</strong>
+        </div>
+        <p class="muted">{{ p.shareIncomeSub(money(r.shareIncome.limit)) }}</p>
+        <div class="bar" aria-hidden="true"><span [style.width.%]="limitPct()"></span></div>
+        <p class="muted small">
+          @if (r.shareIncome.limitLeft > 0) {
+            {{ p.limitLeft(money(r.shareIncome.limitLeft)) }}
+          } @else {
+            {{ p.overLimit(money(r.shareIncome.taxable - r.shareIncome.limit)) }}
+          }
+        </p>
+
+        <ul class="rows">
+          @for (line of shareLines(); track line.instrumentId) {
+            <ng-container *ngTemplateOutlet="lineRow; context: { $implicit: line }" />
+          } @empty {
+            <li class="muted none">{{ p.noLines }}</li>
+          }
+        </ul>
+
+        @if (unsold().length) {
+          <button
+            type="button"
+            class="link-button unsold"
+            (click)="showUnsold.set(!showUnsold())"
+            [attr.aria-expanded]="showUnsold()"
+          >
+            {{ p.unsold(unsold().length) }} {{ showUnsold() ? '▴' : '▾' }}
+          </button>
+          @if (showUnsold()) {
+            <p class="muted small">{{ p.unsoldHint }}</p>
+            <ul class="rows">
+              @for (line of unsold(); track line.instrumentId) {
+                <ng-container *ngTemplateOutlet="lineRow; context: { $implicit: line }" />
+              }
+            </ul>
+          }
+        }
+
+        <dl class="sums">
+          @if (r.shareIncome.realized !== 0) {
+            <div>
+              <dt>{{ p.realized }}</dt>
+              <dd [class]="tone(r.shareIncome.realized)">{{ signed(r.shareIncome.realized) }}</dd>
+            </div>
+          }
+          @if (r.shareIncome.lager !== 0) {
+            <div>
+              <dt>{{ p.lager }}</dt>
+              <dd [class]="tone(r.shareIncome.lager)">{{ signed(r.shareIncome.lager) }}</dd>
+            </div>
+          }
+          @if (r.shareIncome.dividends !== 0) {
+            <div>
+              <dt>{{ p.dividends }}</dt>
+              <dd [class]="tone(r.shareIncome.dividends)">{{ signed(r.shareIncome.dividends) }}</dd>
+            </div>
+          }
+          @if (r.shareIncome.carriedLossUsed > 0) {
+            <div>
+              <dt>{{ p.carriedLossUsed }}</dt>
+              <dd>{{ signed(-r.shareIncome.carriedLossUsed) }}</dd>
+            </div>
+          }
+          <div>
+            <dt>{{ p.taxable }}</dt>
+            <dd>{{ money(r.shareIncome.taxable) }}</dd>
+          </div>
+          @if (r.shareIncome.lossToCarry > 0) {
+            <div>
+              <dt>{{ p.lossToCarry }}</dt>
+              <dd>{{ money(r.shareIncome.lossToCarry) }}</dd>
+            </div>
+          }
+          <div class="total">
+            <dt>{{ p.tax }}</dt>
+            <dd>{{ money(r.shareIncome.tax) }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <div class="column">
+        @if (r.stockSavings.accounts.length) {
+          @let s = r.stockSavings;
+          <section class="card">
+            <div class="card__title">
+              <h2>{{ p.stockSavings }}</h2>
+              <strong [class]="tone(s.return)">{{ money(s.return) }}</strong>
+            </div>
+            <p class="muted">{{ p.stockSavingsSub }}</p>
+            @for (a of s.accounts; track a.accountId) {
+              <dl class="sums sums--plain">
+                @if (s.accounts.length > 1) {
+                  <div class="account-name">
+                    <dt>{{ a.name }}</dt>
+                    <dd></dd>
+                  </div>
+                }
+                <div>
+                  <dt>{{ p.valueStart }}</dt>
+                  <dd>{{ money(a.startValue) }}</dd>
+                </div>
+                <div>
+                  <dt>{{ r.yearComplete ? p.valueEndYear : p.valueEnd }}</dt>
+                  <dd>{{ money(a.endValue) }}</dd>
+                </div>
+                <div>
+                  <dt>{{ p.depositsInYear }}</dt>
+                  <dd>{{ signed(-a.netDepositsInYear) }}</dd>
+                </div>
+                <div>
+                  <dt>{{ p.return }}</dt>
+                  <dd [class]="tone(a.return)">{{ signed(a.return) }}</dd>
+                </div>
+                <div>
+                  <dt>
+                    {{ p.totalDeposits }}<small>{{ p.depositCap(money(s.depositCap)) }}</small>
+                  </dt>
+                  <dd [class.down]="a.totalNetDeposits > s.depositCap">
+                    {{ money(a.totalNetDeposits) }}
+                  </dd>
+                </div>
+                @if (a.priceMissing) {
+                  <div>
+                    <dt class="warn">{{ p.priceMissing }}</dt>
+                    <dd></dd>
+                  </div>
+                }
+              </dl>
+              @if (a.totalNetDeposits > s.depositCap) {
+                <p class="muted small warn">{{ p.overCap }}</p>
+              }
+            }
+            <dl class="sums">
+              @if (s.carriedTaxUsed > 0) {
+                <div>
+                  <dt>{{ p.carriedTaxUsed }}</dt>
+                  <dd>{{ signed(-s.carriedTaxUsed) }}</dd>
+                </div>
+              }
+              @if (s.negativeTaxToCarry > 0) {
+                <div>
+                  <dt>{{ p.negativeTaxToCarry }}</dt>
+                  <dd>{{ money(s.negativeTaxToCarry) }}</dd>
+                </div>
+              }
+              <div class="total">
+                <dt>{{ p.bankPays }}</dt>
+                <dd>{{ money(s.tax) }}</dd>
+              </div>
+            </dl>
+          </section>
+        }
+
+        @if (capitalLines().length) {
+          <section class="card">
+            <div class="card__title">
+              <h2>{{ p.capitalIncome }}</h2>
+              <strong [class]="tone(r.capitalIncome.total)">{{
+                money(r.capitalIncome.total)
+              }}</strong>
+            </div>
+            <p class="muted">{{ p.capitalIncomeSub(i18n.percent(r.capitalIncome.ratePct, 1)) }}</p>
+            <ul class="rows">
+              @for (line of capitalLines(); track line.instrumentId) {
+                <ng-container *ngTemplateOutlet="lineRow; context: { $implicit: line }" />
+              }
+            </ul>
+            <dl class="sums">
+              <div class="total">
+                <dt>{{ p.taxApprox }}</dt>
+                <dd>{{ money(r.capitalIncome.tax) }}</dd>
+              </div>
+            </dl>
+          </section>
+        }
+      </div>
+
+      <section class="card wide">
+        <div class="card__title">
+          <h2>{{ p.settings }}</h2>
+        </div>
+        <div class="settings">
+          <div class="form-field">
+            <span>{{ p.married }}</span>
+            <div class="segmented" role="radiogroup" [attr.aria-label]="p.married">
+              <button
+                type="button"
+                role="radio"
+                [attr.aria-checked]="!d.settings.married"
+                [class.active]="!d.settings.married"
+                (click)="setMarried(false)"
+              >
+                {{ p.no }}
+              </button>
+              <button
+                type="button"
+                role="radio"
+                [attr.aria-checked]="d.settings.married"
+                [class.active]="d.settings.married"
+                (click)="setMarried(true)"
+              >
+                {{ p.yes }}
+              </button>
+            </div>
+          </div>
+          <label class="form-field">
+            <span>{{ p.carriedLoss }}</span>
+            <input
+              appDecimal
+              inputmode="decimal"
+              [value]="carriedLoss()"
+              (input)="carriedLoss.set($any($event.target).value)"
+              (change)="saveNumbers()"
+              placeholder="0"
+            />
+            <small>{{ p.carriedLossHint }}</small>
+          </label>
+          <label class="form-field">
+            <span>{{ p.capitalRate }}</span>
+            <input
+              appDecimal
+              inputmode="decimal"
+              [value]="capitalRate()"
+              (input)="capitalRate.set($any($event.target).value)"
+              (change)="saveNumbers()"
+            />
+            <small>{{ p.capitalRateHint }}</small>
+          </label>
+          @if (r.stockSavings.accounts.length) {
+            <label class="form-field">
+              <span>{{ p.stockSavingsCarried }}</span>
+              <input
+                appDecimal
+                inputmode="decimal"
+                [value]="carriedTax()"
+                (input)="carriedTax.set($any($event.target).value)"
+                (change)="saveNumbers()"
+                placeholder="0"
+              />
+            </label>
+          }
+        </div>
+
+        <h3 class="subhead">{{ p.accountTypes }}</h3>
+        <ul class="accounts">
+          @for (a of d.accounts; track a.id) {
+            <li>
+              <span class="account-label">{{ a.name }}</span>
+              <div class="segmented segmented--small" role="radiogroup" [attr.aria-label]="a.name">
+                @for (type of taxTypes; track type) {
+                  <button
+                    type="button"
+                    role="radio"
+                    [attr.aria-checked]="a.taxType === type"
+                    [class.active]="a.taxType === type"
+                    (click)="setTaxType(a, type)"
+                  >
+                    {{ p.taxTypes[type] }}
+                  </button>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+        <p class="muted small">{{ p.pensionHint }}</p>
+      </section>
+    </div>
+
+    <p class="note">{{ p.note }}</p>
+  </div>
+
+  <ng-template #lineRow let-line>
+    <li class="row" [class.row--open]="editing() === line.instrumentId">
+      <button
+        type="button"
+        class="row__main"
+        (click)="toggle(line)"
+        [attr.aria-expanded]="editing() === line.instrumentId"
+      >
+        <span class="row__text">
+          <span class="row__name">
+            {{ line.name }}
+            <span class="tag" [class]="'tag--' + line.category">{{ tagLabel(line) }}</span>
+          </span>
+          <span class="row__detail">
+            @if (line.category === 'realized') {
+              @if (line.soldQuantity > 0) {
+                {{ p.sold(quantity(line.soldQuantity), i18n.date(line.lastSale)) }}
+              }
+            } @else {
+              {{ lagerDetail(line) }}
+            }
+            @if (line.dividends !== 0) {
+              · {{ p.withDividends(money(line.dividends)) }}
+            }
+            @if (line.priceMissing) {
+              · <span class="warn">{{ p.priceMissing }}</span>
+            }
+          </span>
+        </span>
+        <span class="row__amount" [class]="tone(line.amount)">{{ signed(line.amount) }}</span>
+      </button>
+      @if (editing() === line.instrumentId) {
+        <div class="picker">
+          <p class="muted small">
+            {{ p.categoryTitle }} · {{ sourceLabel(line) }}
+            @if (line.isin) {
+              · {{ line.isin }}
+            }
+          </p>
+          @for (c of categories; track c) {
+            <button
+              type="button"
+              class="picker__option"
+              [class.active]="line.category === c"
+              [disabled]="saving()"
+              (click)="setCategory(line, c)"
+            >
+              {{ categoryLabel(c) }}
+            </button>
+          }
+          @if (line.categorySource === 'choice') {
+            <button
+              type="button"
+              class="link-button"
+              [disabled]="saving()"
+              (click)="setCategory(line, null)"
+            >
+              {{ p.auto }}
+            </button>
+          }
+        </div>
+      }
+    </li>
+  </ng-template>
+}

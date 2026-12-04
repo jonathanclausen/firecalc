@@ -42,6 +42,13 @@ namespace FireCalc.Api.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("TaxType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Normal");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -201,6 +208,10 @@ namespace FireCalc.Api.Data.Migrations
                     b.Property<DateTimeOffset?>("PricesCheckedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("QuoteType")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<string>("Symbol")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
@@ -228,6 +239,26 @@ namespace FireCalc.Api.Data.Migrations
                     b.HasKey("InstrumentId", "Date");
 
                     b.ToTable("InstrumentPrices");
+                });
+
+            modelBuilder.Entity("FireCalc.Api.Data.InstrumentTaxChoice", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("InstrumentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("UserId", "InstrumentId");
+
+                    b.HasIndex("InstrumentId");
+
+                    b.ToTable("InstrumentTaxChoices");
                 });
 
             modelBuilder.Entity("FireCalc.Api.Data.Mortgage", b =>
@@ -352,6 +383,49 @@ namespace FireCalc.Api.Data.Migrations
                     b.ToTable("PortfolioTransactions", (string)null);
                 });
 
+            modelBuilder.Entity("FireCalc.Api.Data.PositiveListEntry", b =>
+                {
+                    b.Property<int>("Year")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Isin")
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.HasKey("Year", "Isin");
+
+                    b.ToTable("PositiveListEntries");
+                });
+
+            modelBuilder.Entity("FireCalc.Api.Data.PositiveListImport", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Entries")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("FetchedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PositiveListImports");
+                });
+
             modelBuilder.Entity("FireCalc.Api.Data.Scenario", b =>
                 {
                     b.Property<Guid>("Id")
@@ -460,6 +534,34 @@ namespace FireCalc.Api.Data.Migrations
                     b.ToTable("SnapshotEntries");
                 });
 
+            modelBuilder.Entity("FireCalc.Api.Data.TaxSettings", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("CapitalIncomeRatePct")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)");
+
+                    b.Property<decimal>("CarriedLoss")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<bool>("Married")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal>("StockSavingsCarriedTax")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.HasKey("UserId", "Year");
+
+                    b.ToTable("TaxSettings");
+                });
+
             modelBuilder.Entity("FireCalc.Api.Data.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -566,6 +668,21 @@ namespace FireCalc.Api.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("FireCalc.Api.Data.InstrumentTaxChoice", b =>
+                {
+                    b.HasOne("FireCalc.Api.Data.Instrument", null)
+                        .WithMany()
+                        .HasForeignKey("InstrumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FireCalc.Api.Data.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("FireCalc.Api.Data.Mortgage", b =>
                 {
                     b.HasOne("FireCalc.Api.Data.Home", null)
@@ -633,6 +750,15 @@ namespace FireCalc.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Account");
+                });
+
+            modelBuilder.Entity("FireCalc.Api.Data.TaxSettings", b =>
+                {
+                    b.HasOne("FireCalc.Api.Data.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("FireCalc.Api.Data.Snapshot", b =>
