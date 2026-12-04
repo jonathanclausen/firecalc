@@ -32,6 +32,10 @@
               d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"
             />
           }
+          @case ('tax') {
+            <path d="M6 3.5h12v17l-3-1.8-3 1.8-3-1.8-3 1.8z" />
+            <path d="M9.5 14.5l5-5M9.8 9.8h.01M14.2 14.2h.01" />
+          }
           @case ('admin') {
             <circle cx="9" cy="8.5" r="3.5" />
             <path
@@ -72,6 +76,10 @@
           <a routerLink="/planner/welcome" routerLinkActive="active">
             <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'guide' }" />
             {{ t.guide }}
+          </a>
+          <a routerLink="/planner/tax" routerLinkActive="active">
+            <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'tax' }" />
+            {{ t.taxPage.nav(taxYear) }}
           </a>
           <a routerLink="/compound-interest">
             <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'calculator' }" />
@@ -139,6 +147,15 @@
             [attr.aria-label]="t.account"
           >
             <span class="avatar" aria-hidden="true">{{ initial() }}</span>
+          </a>
+          <a
+            class="icon-button"
+            routerLink="/planner/tax"
+            routerLinkActive="active"
+            [title]="t.taxPage.nav(taxYear)"
+            [attr.aria-label]="t.taxPage.nav(taxYear)"
+          >
+            <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'tax' }" />
           </a>
           <a
             class="icon-button"

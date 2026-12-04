@@ -43,6 +43,92 @@ export interface Account {
   /** Latest balance entered by hand, and its date. For a loan: what is owed. */
   balance: number | null;
   balanceDate: string | null;
+  /** How an investment account is taxed. */
+  taxType: AccountTaxType;
+}
+
+/** Frie midler, aktiesparekonto, or pension (left out of the tax page). */
+export type AccountTaxType = 'normal' | 'stockSavings' | 'pension';
+
+/** Shares (sold: realisation), funds on SKAT's list (lager, aktieindkomst), other funds (lager, kapitalindkomst). */
+export type TaxCategory = 'realized' | 'positiveList' | 'capitalIncome';
+
+export interface TaxLine {
+  instrumentId: string;
+  name: string;
+  isin: string | null;
+  symbol: string | null;
+  category: TaxCategory;
+  /** The user's own choice, SKAT's list, or a guess from the name and kind. */
+  categorySource: 'choice' | 'list' | 'guess';
+  onPositiveList: boolean;
+  /** What it adds to the year's income: gain on sales or the year's change, plus dividends. */
+  amount: number;
+  realized: number;
+  dividends: number;
+  soldQuantity: number;
+  lastSale: string | null;
+  quantity: number;
+  startValue: number | null;
+  endValue: number | null;
+  priceMissing: boolean;
+}
+
+export interface TaxResult {
+  year: number;
+  asOf: string;
+  yearComplete: boolean;
+  /** False when the year's limits aren't known yet and the latest ones were used. */
+  rulesKnown: boolean;
+  totalTax: number;
+  withheldDividendTax: number;
+  shareIncome: {
+    realized: number;
+    lager: number;
+    dividends: number;
+    total: number;
+    carriedLossUsed: number;
+    taxable: number;
+    lossToCarry: number;
+    limit: number;
+    limitLeft: number;
+    tax: number;
+  };
+  capitalIncome: { total: number; ratePct: number; tax: number };
+  stockSavings: {
+    return: number;
+    taxBeforeCarry: number;
+    carriedTaxUsed: number;
+    tax: number;
+    negativeTaxToCarry: number;
+    depositCap: number;
+    accounts: {
+      accountId: string;
+      name: string;
+      startValue: number;
+      endValue: number;
+      netDepositsInYear: number;
+      return: number;
+      totalNetDeposits: number;
+      priceMissing: boolean;
+    }[];
+  };
+  lines: TaxLine[];
+}
+
+export interface TaxSettings {
+  married: boolean;
+  carriedLoss: number;
+  stockSavingsCarriedTax: number;
+  capitalIncomeRatePct: number;
+}
+
+export interface TaxReport {
+  currency: string;
+  result: TaxResult;
+  settings: TaxSettings;
+  positiveList: { fetchedAt: string | null; source: string | null; listYear: number | null };
+  accounts: { id: string; name: string; taxType: AccountTaxType; archived: boolean }[];
 }
 
 export interface AccountBalance {
@@ -376,7 +462,10 @@ export class PlannerApi {
     return firstValueFrom(this.http.post<Account>('/api/accounts', body));
   }
 
-  updateAccount(id: string, body: { name: string; type: AccountType; archived: boolean }) {
+  updateAccount(
+    id: string,
+    body: { name: string; type: AccountType; archived: boolean; taxType?: AccountTaxType },
+  ) {
     return firstValueFrom(this.http.put<Account>(`/api/accounts/${id}`, body));
   }
 
@@ -531,6 +620,17 @@ export class PlannerApi {
 
   updateInstrument(id: string, body: { symbol: string | null }) {
     return firstValueFrom(this.http.put<unknown>(`/api/instruments/${id}`, body));
+  }
+
+  saveTaxSettings(year: number, body: Partial<TaxSettings>) {
+    return firstValueFrom(this.http.put<TaxSettings>(`/api/tax/${year}/settings`, body));
+  }
+
+  /** Null goes back to the automatic guess. */
+  setTaxCategory(instrumentId: string, category: TaxCategory | null) {
+    return firstValueFrom(
+      this.http.put<void>(`/api/tax/instruments/${instrumentId}`, { category }),
+    );
   }
 }
 

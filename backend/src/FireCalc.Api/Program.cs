@@ -5,6 +5,7 @@ using FireCalc.Api.Data;
 using FireCalc.Api.Endpoints;
 using FireCalc.Api.Monitoring;
 using FireCalc.Api.Portfolio;
+using FireCalc.Api.Tax;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -32,6 +33,14 @@ builder.Services.AddSingleton<PriceRefreshState>();
 builder.Services.AddScoped<PriceService>();
 builder.Services.AddScoped<PortfolioValuation>();
 builder.Services.AddScoped<PortfolioHistory>();
+builder.Services.AddHttpClient<IPositiveListSource, SkatPositiveListSource>(c =>
+{
+    c.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; FireCalc/1.0)");
+    c.Timeout = TimeSpan.FromSeconds(30);
+});
+builder.Services.AddSingleton<PositiveListState>();
+builder.Services.AddScoped<PositiveListService>();
+builder.Services.AddScoped<TaxService>();
 
 builder.Services.AddProblemDetails();
 builder.Services.AddFirebaseAuth(builder.Configuration);
@@ -82,6 +91,7 @@ api.MapDashboardEndpoints();
 api.MapPortfolioEndpoints();
 api.MapScenarioEndpoints();
 api.MapDemoEndpoints();
+api.MapTaxEndpoints();
 app.MapAdminEndpoints();
 
 app.Run();

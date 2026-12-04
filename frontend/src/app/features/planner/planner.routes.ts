@@ -43,6 +43,10 @@ export const plannerRoutes: Routes = [
         loadComponent: () => import('./future/scenario-page').then((m) => m.ScenarioPage),
       },
       {
+        path: 'tax',
+        loadComponent: () => import('./tax/tax-page').then((m) => m.TaxPage),
+      },
+      {
         path: 'welcome',
         loadComponent: () => import('./onboarding/welcome-page').then((m) => m.WelcomePage),
       },
