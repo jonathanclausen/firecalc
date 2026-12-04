@@ -702,6 +702,16 @@ const da = {
       newAccount: 'Ny konto',
       newName: 'Navn på den nye konto',
       newType: 'Type',
+      shortTypes: { normal: 'Frie midler', stockSavings: 'ASK', pension: 'Pension' },
+      askWarning:
+        'Konto-ID’et ender på ASK, så det ligner en aktiesparekonto. Vælg en aktiesparekonto, så skatten regnes rigtigt.',
+      notAskWarning:
+        'Konto-ID’et ender ikke på ASK, så det ligner et almindeligt depot, ikke en aktiesparekonto.',
+      dropTitle: 'Vælg eller træk en fil hertil',
+      quantity: (n: string) => `${n} stk.`,
+      dropAnother: 'Tryk for at vælge en anden fil',
+      confirmWithAccounts: (accounts: number, n: number) =>
+        `Opret ${accounts === 1 ? '1 konto' : `${accounts} konti`} og importér ${n === 1 ? '1 transaktion' : `${n} transaktioner`}`,
       routeNew: 'ny konto',
       routeCounts: (fresh: number, moved: number) =>
         [fresh ? `${fresh} nye` : '', moved ? `${moved} flyttes` : ''].filter(Boolean).join(', ') ||
@@ -1748,6 +1758,16 @@ const en: Translations = {
       newAccount: 'New account',
       newName: 'Name of the new account',
       newType: 'Type',
+      shortTypes: { normal: 'Ordinary', stockSavings: 'ASK', pension: 'Pension' },
+      askWarning:
+        'The account id ends in ASK, so it looks like a share savings account (aktiesparekonto). Pick one so the tax is right.',
+      notAskWarning:
+        "The account id doesn't end in ASK, so it looks like an ordinary depot, not a share savings account.",
+      dropTitle: 'Choose or drop a file here',
+      quantity: (n: string) => `${n} shares`,
+      dropAnother: 'Tap to choose another file',
+      confirmWithAccounts: (accounts: number, n: number) =>
+        `Create ${accounts === 1 ? '1 account' : `${accounts} accounts`} and import ${n === 1 ? '1 transaction' : `${n} transactions`}`,
       routeNew: 'new account',
       routeCounts: (fresh: number, moved: number) =>
         [fresh ? `${fresh} new` : '', moved ? `${moved} moved` : ''].filter(Boolean).join(', ') ||

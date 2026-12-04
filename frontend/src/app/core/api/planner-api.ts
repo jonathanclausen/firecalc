@@ -475,6 +475,8 @@ export interface ImportResult {
     name: string | null;
     quantity: number;
     amount: number;
+    /** The broker account the row belongs to (Saxo's Konto ID), when the file says. */
+    brokerAccount: string | null;
   }[];
 }
 

@@ -30,14 +30,38 @@
         </div>
       }
 
-      <label class="form-field">
-        <span>{{ p.file }}</span>
+      <label
+        class="drop"
+        [class.drop--active]="dragging()"
+        [class.drop--chosen]="file()"
+        (dragover)="dragOver($event)"
+        (dragleave)="dragging.set(false)"
+        (drop)="drop($event)"
+      >
         <input
           #fileInput
+          class="drop__input"
           type="file"
           accept=".csv,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           (change)="chooseFile(fileInput)"
         />
+        <svg class="drop__icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M12 16V4m0 0-4 4m4-4 4 4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        @if (file(); as f) {
+          <strong>{{ f.name }}</strong>
+          <small>{{ p.dropAnother }}</small>
+        } @else {
+          <strong>{{ p.dropTitle }}</strong>
+          <small>{{ p.file }}</small>
+        }
       </label>
 
       @if (busy()) {
@@ -57,15 +81,16 @@
               @for (a of firstTime(); track key(a.brokerAccount)) {
                 @let m = mapping()[key(a.brokerAccount)];
                 <div class="mapping__row">
-                  <div class="mapping__source">
-                    <strong>{{
-                      a.brokerAccount ? p.brokerAccount(a.brokerAccount) : p.wholeFile
-                    }}</strong>
-                    <small>{{ p.routeCounts(a.new, a.moved) }}</small>
-                  </div>
-                  <label class="form-field">
-                    <span>{{ p.goesTo }}</span>
-                    <select (change)="chooseTarget(a.brokerAccount, $any($event.target).value)">
+                  <div class="mapping__line">
+                    <div class="mapping__source">
+                      <strong>{{ a.brokerAccount ?? p.wholeFile }}</strong>
+                      <small>{{ p.routeCounts(a.new, a.moved) }}</small>
+                    </div>
+                    <span class="mapping__arrow" aria-hidden="true">→</span>
+                    <select
+                      [attr.aria-label]="p.goesTo + ' ' + (a.brokerAccount ?? p.wholeFile)"
+                      (change)="chooseTarget(a.brokerAccount, $any($event.target).value)"
+                    >
                       @for (c of choices(a.brokerAccount); track c.id) {
                         <option [value]="c.id" [selected]="m?.accountId === c.id">
                           {{ c.name }}
@@ -73,29 +98,36 @@
                       }
                       <option value="new" [selected]="!m?.accountId">{{ p.newAccount }}</option>
                     </select>
-                  </label>
+                  </div>
                   @if (!m?.accountId) {
                     <div class="mapping__new">
-                      <label class="form-field">
-                        <span>{{ p.newName }}</span>
-                        <input
-                          type="text"
-                          maxlength="100"
-                          [value]="m?.name ?? a.accountName"
-                          (input)="setName(a.brokerAccount, $any($event.target).value)"
-                        />
-                      </label>
-                      <label class="form-field">
-                        <span>{{ p.newType }}</span>
-                        <select (change)="setTaxType(a.brokerAccount, $any($event.target).value)">
-                          @for (tt of taxTypes; track tt) {
-                            <option [value]="tt" [selected]="(m?.taxType ?? a.taxType) === tt">
-                              {{ t.taxPage.taxTypes[tt] }}
-                            </option>
-                          }
-                        </select>
-                      </label>
+                      <input
+                        type="text"
+                        maxlength="100"
+                        [attr.aria-label]="p.newName"
+                        [placeholder]="p.newName"
+                        [value]="m?.name ?? a.accountName"
+                        (input)="setName(a.brokerAccount, $any($event.target).value)"
+                      />
+                      <div class="segmented" role="radiogroup" [attr.aria-label]="p.newType">
+                        @for (tt of taxTypes; track tt) {
+                          <button
+                            type="button"
+                            role="radio"
+                            [attr.aria-checked]="chosenType(a) === tt"
+                            [class.active]="chosenType(a) === tt"
+                            (click)="setTaxType(a.brokerAccount, tt)"
+                          >
+                            {{ p.shortTypes[tt] }}
+                          </button>
+                        }
+                      </div>
                     </div>
+                  }
+                  @if (typeMismatch(a)) {
+                    <p class="mapping__warn" role="status">
+                      {{ chosenType(a) === 'stockSavings' ? p.notAskWarning : p.askWarning }}
+                    </p>
                   }
                 </div>
               }
@@ -138,13 +170,28 @@
                 <tbody>
                   @for (row of r.preview; track row.line) {
                     <tr>
-                      <td class="nowrap">{{ i18n.date(row.date) }}</td>
+                      <td class="nowrap wide-only">{{ i18n.date(row.date) }}</td>
                       <td>
+                        <span class="narrow-only">{{ i18n.date(row.date) }} · </span>
                         {{ t.txTypes[row.type] }}
                         <small>{{ row.name }}</small>
+                        @if (r.accounts.length > 1) {
+                          <span class="chip" [title]="targetName(row.brokerAccount)">{{
+                            targetName(row.brokerAccount)
+                          }}</span>
+                        }
                       </td>
-                      <td class="num">{{ row.quantity ? i18n.number(row.quantity, 4) : '' }}</td>
-                      <td class="num nowrap">{{ amount(row.amount) }}</td>
+                      <td class="num wide-only">
+                        {{ row.quantity ? i18n.number(row.quantity, 4) : '' }}
+                      </td>
+                      <td class="num nowrap">
+                        {{ amount(row.amount) }}
+                        @if (row.quantity) {
+                          <small class="narrow-only">{{
+                            p.quantity(i18n.number(row.quantity, 4))
+                          }}</small>
+                        }
+                      </td>
                     </tr>
                   }
                 </tbody>
@@ -153,7 +200,13 @@
           }
           @if (r.new > 0 || r.moved > 0) {
             <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="send(true)">
-              {{ r.new > 0 ? p.confirm(r.new) : p.confirmMove(r.moved) }}
+              {{
+                newAccounts() > 0
+                  ? p.confirmWithAccounts(newAccounts(), r.new + r.moved)
+                  : r.new > 0
+                    ? p.confirm(r.new)
+                    : p.confirmMove(r.moved)
+              }}
             </button>
           } @else {
             <p class="muted">{{ p.nothing }}</p>

@@ -31,7 +31,7 @@ public static class PortfolioEndpoints
     public record SetHoldingRequest(InstrumentRef? Instrument, decimal? Quantity, decimal? Amount, decimal? UnitPrice, DateOnly? Date, decimal? AveragePrice);
     public record SetHoldingResult(decimal Quantity, decimal Change, decimal Amount);
 
-    public record ImportPreviewRow(int Line, DateOnly Date, TransactionType Type, string RawType, string? Name, decimal Quantity, decimal Amount);
+    public record ImportPreviewRow(int Line, DateOnly Date, TransactionType Type, string RawType, string? Name, decimal Quantity, decimal Amount, string? BrokerAccount);
     public record ImportResultDto(
         bool Committed, int Rows, int New, int Duplicates,
         List<ImportIssue> Skipped, List<string> OtherTypes, List<ImportPreviewRow> Preview,
@@ -74,7 +74,7 @@ public static class PortfolioEndpoints
             parsed.Skipped,
             fresh.Where(r => r.Type == TransactionType.Other).Select(r => r.RawType).Distinct().ToList(),
             fresh.OrderByDescending(r => r.Date).Take(20)
-                .Select(r => new ImportPreviewRow(r.Line, r.Date, r.Type, r.RawType, r.Name, r.Quantity, r.Amount))
+                .Select(r => new ImportPreviewRow(r.Line, r.Date, r.Type, r.RawType, r.Name, r.Quantity, r.Amount, r.BrokerAccount))
                 .ToList(),
             outcome.Moved,
             outcome.Targets));

@@ -107,10 +107,79 @@ td small {
   }
 }
 
+.drop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 22px 16px;
+  border: 1.5px dashed var(--track);
+  border-radius: var(--radius);
+  background: var(--surface-input);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+
+  strong {
+    font-size: 0.9375rem;
+    word-break: break-all;
+  }
+
+  small {
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+  }
+
+  &:hover,
+  &.drop--active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  &:focus-within {
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+}
+
+.drop--chosen {
+  border-style: solid;
+}
+
+.drop__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.drop__icon {
+  width: 28px;
+  height: 28px;
+  color: var(--accent);
+}
+
+.chip {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--surface-hover);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
 .mapping {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
 
   h3,
@@ -118,30 +187,61 @@ td small {
     margin: 0;
   }
 
-  p {
+  > p {
     font-size: 0.8125rem;
   }
 }
 
+.mapping__line select,
+.mapping__new input {
+  width: 100%;
+  padding: 9px 12px;
+  font: inherit;
+  font-weight: 500;
+  color: var(--text-primary);
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+}
+
 .mapping__row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-  gap: 10px 16px;
-  align-items: end;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   padding: 12px;
   border-radius: var(--radius-sm);
   background: var(--surface-input);
+}
 
-  @media (max-width: 560px) {
-    grid-template-columns: minmax(0, 1fr);
+.mapping__line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.3fr);
+  gap: 10px;
+  align-items: center;
+
+  select {
+    min-width: 0;
   }
+}
+
+.mapping__arrow {
+  color: var(--text-secondary);
 }
 
 .mapping__source {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  align-self: center;
+  min-width: 0;
+
+  strong {
+    overflow-wrap: anywhere;
+  }
 
   small {
     color: var(--text-secondary);
@@ -149,12 +249,73 @@ td small {
 }
 
 .mapping__new {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
 
-  @media (max-width: 560px) {
-    grid-template-columns: minmax(0, 1fr);
+  input {
+    flex: 1 1 180px;
+    min-width: 0;
+  }
+}
+
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface-hover);
+
+  button {
+    min-height: 32px;
+    padding: 3px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    cursor: pointer;
+
+    &.active {
+      background: var(--surface-card);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--accent-ring);
+    }
+  }
+}
+
+.mapping__warn {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--series-cash) 45%, transparent);
+  background: color-mix(in srgb, var(--series-cash) 10%, transparent);
+  color: var(--text-primary);
+  font-size: 0.8125rem;
+}
+
+.narrow-only,
+td small.narrow-only {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  .wide-only {
+    display: none;
+  }
+
+  .narrow-only {
+    display: inline;
+  }
+
+  td small.narrow-only {
+    display: block;
   }
 }
