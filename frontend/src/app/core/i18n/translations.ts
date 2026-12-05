@@ -686,6 +686,37 @@ const da = {
       done: (n: number) =>
         n === 1 ? '1 transaktion er importeret.' : `${n} transaktioner er importeret.`,
       nothing: 'Der er intet nyt at importere.',
+      moved: (n: number) =>
+        n === 1
+          ? '1 transaktion ligger på en anden konto og flyttes.'
+          : `${n} transaktioner ligger på en anden konto og flyttes.`,
+      movedDone: (n: number) =>
+        n === 1 ? '1 transaktion er flyttet.' : `${n} transaktioner er flyttet.`,
+      routesTitle: 'Filen har flere konti',
+      mappingTitle: 'Hvor skal kontiene hen?',
+      mappingHint:
+        'Første gang en konto fra filen dukker op, vælger du, hvor den hører til. Valget huskes til næste import.',
+      brokerAccount: (id: string) => `Konto ${id}`,
+      wholeFile: 'Transaktionerne i filen',
+      goesTo: 'Læg i',
+      newAccount: 'Ny konto',
+      newName: 'Navn på den nye konto',
+      newType: 'Type',
+      shortTypes: { normal: 'Frie midler', stockSavings: 'ASK', pension: 'Pension' },
+      askWarning:
+        'Konto-ID’et ender på ASK, så det ligner en aktiesparekonto. Vælg en aktiesparekonto, så skatten regnes rigtigt.',
+      notAskWarning:
+        'Konto-ID’et ender ikke på ASK, så det ligner et almindeligt depot, ikke en aktiesparekonto.',
+      dropTitle: 'Vælg eller træk en fil hertil',
+      quantity: (n: string) => `${n} stk.`,
+      dropAnother: 'Tryk for at vælge en anden fil',
+      confirmWithAccounts: (accounts: number, n: number) =>
+        `Opret ${accounts === 1 ? '1 konto' : `${accounts} konti`} og importér ${n === 1 ? '1 transaktion' : `${n} transaktioner`}`,
+      routeNew: 'ny konto',
+      routeCounts: (fresh: number, moved: number) =>
+        [fresh ? `${fresh} nye` : '', moved ? `${moved} flyttes` : ''].filter(Boolean).join(', ') ||
+        'intet nyt',
+      confirmMove: (n: number) => (n === 1 ? 'Flyt 1 transaktion' : `Flyt ${n} transaktioner`),
       toPortfolio: 'Se porteføljen',
       badFile: 'Filen kunne ikke læses som en transaktionseksport fra Nordnet eller Saxo.',
     },
@@ -1712,6 +1743,36 @@ const en: Translations = {
       confirm: (n: number) => (n === 1 ? 'Import 1 transaction' : `Import ${n} transactions`),
       done: (n: number) => (n === 1 ? '1 transaction imported.' : `${n} transactions imported.`),
       nothing: 'Nothing new to import.',
+      moved: (n: number) =>
+        n === 1
+          ? '1 transaction is in another account and will be moved.'
+          : `${n} transactions are in another account and will be moved.`,
+      movedDone: (n: number) => (n === 1 ? '1 transaction moved.' : `${n} transactions moved.`),
+      routesTitle: 'The file has several accounts',
+      mappingTitle: 'Where should the accounts go?',
+      mappingHint:
+        'The first time an account from the file shows up, choose where it belongs. The choice is remembered for the next import.',
+      brokerAccount: (id: string) => `Account ${id}`,
+      wholeFile: 'The transactions in the file',
+      goesTo: 'Put in',
+      newAccount: 'New account',
+      newName: 'Name of the new account',
+      newType: 'Type',
+      shortTypes: { normal: 'Ordinary', stockSavings: 'ASK', pension: 'Pension' },
+      askWarning:
+        'The account id ends in ASK, so it looks like a share savings account (aktiesparekonto). Pick one so the tax is right.',
+      notAskWarning:
+        "The account id doesn't end in ASK, so it looks like an ordinary depot, not a share savings account.",
+      dropTitle: 'Choose or drop a file here',
+      quantity: (n: string) => `${n} shares`,
+      dropAnother: 'Tap to choose another file',
+      confirmWithAccounts: (accounts: number, n: number) =>
+        `Create ${accounts === 1 ? '1 account' : `${accounts} accounts`} and import ${n === 1 ? '1 transaction' : `${n} transactions`}`,
+      routeNew: 'new account',
+      routeCounts: (fresh: number, moved: number) =>
+        [fresh ? `${fresh} new` : '', moved ? `${moved} moved` : ''].filter(Boolean).join(', ') ||
+        'nothing new',
+      confirmMove: (n: number) => (n === 1 ? 'Move 1 transaction' : `Move ${n} transactions`),
       toPortfolio: 'View portfolio',
       badFile: 'The file could not be read as a Nordnet or Saxo transaction export.',
     },

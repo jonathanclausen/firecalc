@@ -12,13 +12,6 @@
   <p class="alert" role="alert">{{ t.error }}</p>
 } @else if (!accounts.hasValue()) {
   <p class="muted">{{ t.loading }}</p>
-} @else if (investmentAccounts().length === 0) {
-  <section class="card empty">
-    <p>{{ t.portfolioPage.noInvestmentAccount }}</p>
-    <a class="btn btn--primary" routerLink="/planner/accounts">{{
-      t.portfolioPage.createAccount
-    }}</a>
-  </section>
 } @else {
   <div class="layout">
     <section class="card form">
@@ -27,28 +20,48 @@
       }
       @if (done(); as d) {
         <div class="success" role="status">
-          <p>{{ d.new > 0 ? p.done(d.new) : p.nothing }}</p>
+          <p>
+            {{ d.new > 0 ? p.done(d.new) : d.moved > 0 ? '' : p.nothing }}
+            @if (d.moved > 0) {
+              {{ p.movedDone(d.moved) }}
+            }
+          </p>
           <a class="btn btn--primary" routerLink="/planner/portfolio">{{ p.toPortfolio }}</a>
         </div>
       }
 
-      <label class="form-field">
-        <span>{{ p.account }}</span>
-        <select (change)="chooseAccount($any($event.target).value)">
-          @for (a of investmentAccounts(); track a.id) {
-            <option [value]="a.id" [selected]="a.id === accountId()">{{ a.name }}</option>
-          }
-        </select>
-      </label>
-
-      <label class="form-field">
-        <span>{{ p.file }}</span>
+      <label
+        class="drop"
+        [class.drop--active]="dragging()"
+        [class.drop--chosen]="file()"
+        (dragover)="dragOver($event)"
+        (dragleave)="dragging.set(false)"
+        (drop)="drop($event)"
+      >
         <input
           #fileInput
+          class="drop__input"
           type="file"
           accept=".csv,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           (change)="chooseFile(fileInput)"
         />
+        <svg class="drop__icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M12 16V4m0 0-4 4m4-4 4 4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        @if (file(); as f) {
+          <strong>{{ f.name }}</strong>
+          <small>{{ p.dropAnother }}</small>
+        } @else {
+          <strong>{{ p.dropTitle }}</strong>
+          <small>{{ p.file }}</small>
+        }
       </label>
 
       @if (busy()) {
@@ -58,6 +71,85 @@
       @if (preview(); as r) {
         <div class="preview">
           <p class="preview__summary">{{ p.summary(r.new, r.duplicates) }}</p>
+          @if (r.moved > 0) {
+            <p class="note">{{ p.moved(r.moved) }}</p>
+          }
+          @if (firstTime().length > 0) {
+            <div class="mapping">
+              <h3>{{ p.mappingTitle }}</h3>
+              <p class="muted">{{ p.mappingHint }}</p>
+              @for (a of firstTime(); track key(a.brokerAccount)) {
+                @let m = mapping()[key(a.brokerAccount)];
+                <div class="mapping__row">
+                  <div class="mapping__line">
+                    <div class="mapping__source">
+                      <strong>{{ a.brokerAccount ?? p.wholeFile }}</strong>
+                      <small>{{ p.routeCounts(a.new, a.moved) }}</small>
+                    </div>
+                    <span class="mapping__arrow" aria-hidden="true">→</span>
+                    <select
+                      [attr.aria-label]="p.goesTo + ' ' + (a.brokerAccount ?? p.wholeFile)"
+                      (change)="chooseTarget(a.brokerAccount, $any($event.target).value)"
+                    >
+                      @for (c of choices(a.brokerAccount); track c.id) {
+                        <option [value]="c.id" [selected]="m?.accountId === c.id">
+                          {{ c.name }}
+                        </option>
+                      }
+                      <option value="new" [selected]="!m?.accountId">{{ p.newAccount }}</option>
+                    </select>
+                  </div>
+                  @if (!m?.accountId) {
+                    <div class="mapping__new">
+                      <input
+                        type="text"
+                        maxlength="100"
+                        [attr.aria-label]="p.newName"
+                        [placeholder]="p.newName"
+                        [value]="m?.name ?? a.accountName"
+                        (input)="setName(a.brokerAccount, $any($event.target).value)"
+                      />
+                      <div class="segmented" role="radiogroup" [attr.aria-label]="p.newType">
+                        @for (tt of taxTypes; track tt) {
+                          <button
+                            type="button"
+                            role="radio"
+                            [attr.aria-checked]="chosenType(a) === tt"
+                            [class.active]="chosenType(a) === tt"
+                            (click)="setTaxType(a.brokerAccount, tt)"
+                          >
+                            {{ p.shortTypes[tt] }}
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  }
+                  @if (typeMismatch(a)) {
+                    <p class="mapping__warn" role="status">
+                      {{ chosenType(a) === 'stockSavings' ? p.notAskWarning : p.askWarning }}
+                    </p>
+                  }
+                </div>
+              }
+            </div>
+          }
+          @if (r.accounts.length > 1 && firstTime().length < r.accounts.length) {
+            <div class="note">
+              <strong>{{ p.routesTitle }}</strong>
+              <ul class="routes">
+                @for (a of r.accounts; track a.brokerAccount) {
+                  @if (!a.firstTime) {
+                    <li>
+                      {{ a.brokerAccount }} → {{ a.accountName }}
+                      <small>
+                        ({{ t.taxPage.taxTypes[a.taxType] }}): {{ p.routeCounts(a.new, a.moved) }}
+                      </small>
+                    </li>
+                  }
+                }
+              </ul>
+            </div>
+          }
           @if (r.otherTypes.length > 0) {
             <p class="note">{{ p.otherTypes(r.otherTypes.join(', ')) }}</p>
           }
@@ -78,22 +170,43 @@
                 <tbody>
                   @for (row of r.preview; track row.line) {
                     <tr>
-                      <td class="nowrap">{{ i18n.date(row.date) }}</td>
+                      <td class="nowrap wide-only">{{ i18n.date(row.date) }}</td>
                       <td>
+                        <span class="narrow-only">{{ i18n.date(row.date) }} · </span>
                         {{ t.txTypes[row.type] }}
                         <small>{{ row.name }}</small>
+                        @if (r.accounts.length > 1) {
+                          <span class="chip" [title]="targetName(row.brokerAccount)">{{
+                            targetName(row.brokerAccount)
+                          }}</span>
+                        }
                       </td>
-                      <td class="num">{{ row.quantity ? i18n.number(row.quantity, 4) : '' }}</td>
-                      <td class="num nowrap">{{ amount(row.amount) }}</td>
+                      <td class="num wide-only">
+                        {{ row.quantity ? i18n.number(row.quantity, 4) : '' }}
+                      </td>
+                      <td class="num nowrap">
+                        {{ amount(row.amount) }}
+                        @if (row.quantity) {
+                          <small class="narrow-only">{{
+                            p.quantity(i18n.number(row.quantity, 4))
+                          }}</small>
+                        }
+                      </td>
                     </tr>
                   }
                 </tbody>
               </table>
             </div>
           }
-          @if (r.new > 0) {
+          @if (r.new > 0 || r.moved > 0) {
             <button type="button" class="btn btn--primary" [disabled]="busy()" (click)="send(true)">
-              {{ p.confirm(r.new) }}
+              {{
+                newAccounts() > 0
+                  ? p.confirmWithAccounts(newAccounts(), r.new + r.moved)
+                  : r.new > 0
+                    ? p.confirm(r.new)
+                    : p.confirmMove(r.moved)
+              }}
             </button>
           } @else {
             <p class="muted">{{ p.nothing }}</p>

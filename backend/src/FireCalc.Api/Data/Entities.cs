@@ -43,6 +43,11 @@ public class Account
     public bool Archived { get; set; }
     /// <summary>How an investment account is taxed: frie midler, aktiesparekonto or pension.</summary>
     public AccountTaxType TaxType { get; set; }
+    /// <summary>
+    /// The broker's own id for the account (Saxo's "Konto ID", e.g. 116642ASK), so an export holding several
+    /// accounts sends each one's rows to the right place.
+    /// </summary>
+    public string? BrokerAccountId { get; set; }
     /// <summary>Example data from "Prøv med eksempeldata"; removed together in one go.</summary>
     public bool IsDemo { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;

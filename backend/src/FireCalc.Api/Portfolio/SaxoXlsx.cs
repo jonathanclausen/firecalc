@@ -25,6 +25,7 @@ public static partial class SaxoXlsx
     private static readonly string[] EventHeaders = ["begivenhed", "event"];
     private static readonly string[] AmountHeaders = ["bogført beløb", "beløb", "booked amount", "amount"];
     private static readonly string[] OrderHeaders = ["ordre-id", "order id"];
+    private static readonly string[] AccountHeaders = ["konto id", "konto-id", "account id"];
     private static readonly string[] TradeIdHeaders = ["handels-id", "trade id"];
 
     [GeneratedRegex(@"^(?<side>Købt|Solgt|Bought|Sold)\s+(?<qty>-?[\d.,]+)\s*@\s*(?<price>[\d.,]+)", RegexOptions.IgnoreCase)]
@@ -48,7 +49,7 @@ public static partial class SaxoXlsx
         int Col(string[] names) => FindColumn(header, names);
         int tradeDate = Col(TradeDateHeaders), valueDate = Col(ValueDateHeaders), type = Col(TypeHeaders), name = Col(NameHeaders),
             isin = Col(IsinHeaders), symbol = Col(SymbolHeaders), evt = Col(EventHeaders), amount = Col(AmountHeaders), order = Col(OrderHeaders),
-            tradeId = Col(TradeIdHeaders);
+            tradeId = Col(TradeIdHeaders), brokerAccount = Col(AccountHeaders);
         var orderIds = OrderIdsByTradeId(sheets.Skip(1));
         if (type < 0 || evt < 0 || amount < 0 || (tradeDate < 0 && valueDate < 0))
             return new([], [], "This doesn't look like a Saxo transaction export: the date, type, event or amount column is missing.");
@@ -139,7 +140,8 @@ public static partial class SaxoXlsx
                 quantity,
                 price,
                 cash,
-                hasInstrument ? YahooSymbol(Get(symbol)) : null));
+                hasInstrument ? YahooSymbol(Get(symbol)) : null,
+                Get(brokerAccount) is { Length: > 0 } acc ? acc : null));
         }
 
         return new(rows, skipped, null);

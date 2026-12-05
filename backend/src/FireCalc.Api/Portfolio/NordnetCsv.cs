@@ -16,7 +16,9 @@ public record ImportRow(
     decimal? Price,
     decimal Amount,
     /// <summary>The price symbol when the file says it (Saxo does), so no lookup by ISIN is needed.</summary>
-    string? Symbol = null);
+    string? Symbol = null,
+    /// <summary>The broker's account the row belongs to, when the file says (Saxo's "Konto ID").</summary>
+    string? BrokerAccount = null);
 
 public record ImportIssue(int Line, string Reason);
 
