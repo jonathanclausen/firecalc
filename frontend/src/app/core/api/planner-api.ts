@@ -100,6 +100,8 @@ export interface TaxResult {
   stockSavings: {
     return: number;
     taxBeforeCarry: number;
+    /** Dividend tax withheld abroad, deducted from the 17 % (at most 17 % of those dividends). */
+    foreignTaxCredit: number;
     carriedTaxUsed: number;
     tax: number;
     negativeTaxToCarry: number;
@@ -110,6 +112,8 @@ export interface TaxResult {
       startValue: number;
       endValue: number;
       netDepositsInYear: number;
+      /** Tax paid from the account this year; added back, as it isn't a loss. */
+      taxPaid: number;
       return: number;
       totalNetDeposits: number;
       priceMissing: boolean;

@@ -35,13 +35,22 @@ public record ShareIncome(
 
 public record CapitalIncome(decimal Total, decimal RatePct, decimal Tax);
 
+/// <remarks>
+/// TaxPaid: tax paid or withheld from the account in the year (the bank's settlement of last year's ASK tax,
+/// dividend tax abroad), less refunds. It counts as money taken out (aktiesparekontoloven § 13, stk. 2), so it is
+/// added back to the return rather than lowering it.
+/// </remarks>
 public record StockSavingsAccount(
     Guid AccountId, string Name,
-    decimal StartValue, decimal EndValue, decimal NetDepositsInYear, decimal Return,
+    decimal StartValue, decimal EndValue, decimal NetDepositsInYear, decimal TaxPaid, decimal Return,
     decimal TotalNetDeposits, bool PriceMissing);
 
+/// <remarks>
+/// ForeignTaxCredit: dividend tax withheld abroad, deducted from the 17 % tax up to 17 % of those dividends
+/// (§ 18); what is left over carries forward as negative tax.
+/// </remarks>
 public record StockSavings(
-    decimal Return, decimal TaxBeforeCarry, decimal CarriedTaxUsed, decimal Tax, decimal NegativeTaxToCarry,
+    decimal Return, decimal TaxBeforeCarry, decimal ForeignTaxCredit, decimal CarriedTaxUsed, decimal Tax, decimal NegativeTaxToCarry,
     decimal DepositCap, List<StockSavingsAccount> Accounts);
 
 public record TaxResult(
@@ -188,17 +197,31 @@ public static class TaxCalculator
             var totalDeposits = account.Transactions
                 .Where(t => t.Date <= asOf && t.Type is TransactionType.Deposit or TransactionType.Withdrawal)
                 .Sum(t => t.Amount);
-            return new StockSavingsAccount(account.Id, account.Name, startValue, endValue, Round(deposits),
-                Round(endValue - startValue - deposits), Round(totalDeposits), priceMissing);
+            // Tax rows are negative when paid and positive when refunded.
+            var taxPaid = -account.Transactions
+                .Where(t => t.Date > priorYearEnd && t.Date <= asOf && t.Type == TransactionType.Tax)
+                .Sum(t => t.Amount);
+            return new StockSavingsAccount(account.Id, account.Name, startValue, endValue, Round(deposits), Round(taxPaid),
+                Round(endValue - startValue - deposits + taxPaid), Round(totalDeposits), priceMissing);
         }).ToList();
+
+        var inYear = accounts.SelectMany(a => a.Transactions).Where(t => t.Date > priorYearEnd && t.Date <= asOf && t.InstrumentId is not null).ToList();
+        var credit = inYear.GroupBy(t => t.InstrumentId).Sum(g =>
+        {
+            var withheld = -g.Where(t => t.Type == TransactionType.Tax).Sum(t => t.Amount);
+            var dividends = g.Where(t => t.Type == TransactionType.Dividend).Sum(t => t.Amount);
+            return Math.Max(0, Math.Min(withheld, dividends * TaxRules.StockSavingsRatePct / 100));
+        });
+        credit = Math.Round(credit, 0);
 
         var total = results.Sum(r => r.Return);
         var before = Math.Round(total * TaxRules.StockSavingsRatePct / 100, 0);
+        var afterCredit = before - credit;
         var carried = Math.Max(0, carriedTax);
-        var used = Math.Min(carried, Math.Max(0, before));
-        var tax = Math.Max(0, before - used);
-        var toCarry = Math.Max(0, -before) + carried - used;
-        return new StockSavings(total, before, used, tax, toCarry, cap, results);
+        var used = Math.Min(carried, Math.Max(0, afterCredit));
+        var tax = Math.Max(0, afterCredit - used);
+        var toCarry = Math.Max(0, -afterCredit) + carried - used;
+        return new StockSavings(total, before, credit, used, tax, toCarry, cap, results);
     }
 
     private static decimal Round(decimal v) => Math.Round(v, 2);
