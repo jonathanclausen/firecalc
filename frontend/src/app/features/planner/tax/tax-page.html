@@ -201,6 +201,12 @@
                   <dt>{{ p.depositsInYear }}</dt>
                   <dd>{{ signed(-a.netDepositsInYear) }}</dd>
                 </div>
+                @if (a.taxPaid !== 0) {
+                  <div>
+                    <dt>{{ p.taxPaidFromAccount }}</dt>
+                    <dd>{{ signed(a.taxPaid) }}</dd>
+                  </div>
+                }
                 <div>
                   <dt>{{ p.return }}</dt>
                   <dd [class]="tone(a.return)">{{ signed(a.return) }}</dd>
@@ -225,6 +231,12 @@
               }
             }
             <dl class="sums">
+              @if (s.foreignTaxCredit > 0) {
+                <div>
+                  <dt>{{ p.foreignTaxCredit }}</dt>
+                  <dd>{{ signed(-s.foreignTaxCredit) }}</dd>
+                </div>
+              }
               @if (s.carriedTaxUsed > 0) {
                 <div>
                   <dt>{{ p.carriedTaxUsed }}</dt>

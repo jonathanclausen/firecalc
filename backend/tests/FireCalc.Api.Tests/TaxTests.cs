@@ -142,6 +142,28 @@ public class TaxCalculatorTests
         Assert.Equal(0m, result.TotalTax);
     }
 
+
+    [Fact]
+    public void Stock_savings_tax_paid_from_the_account_is_added_back_and_dividend_tax_abroad_is_credited()
+    {
+        var result = Run([
+            new(Ask, "Aktiesparekonto", AccountTaxType.StockSavings, [
+                T(Ask, "2024-02-01", TransactionType.Deposit, null, 0, 10000),
+                T(Ask, "2024-02-01", TransactionType.Buy, Novo, 20, -10000),     // worth 10.000 at the end of 2024
+                T(Ask, "2025-01-15", TransactionType.Tax, null, 0, -300),         // last year's ASK tax, paid by the bank
+                T(Ask, "2025-03-01", TransactionType.Dividend, Voo, 0, 1000),
+                T(Ask, "2025-03-01", TransactionType.Tax, Voo, 0, -150),          // withheld abroad
+            ]),
+        ]);
+
+        var account = Assert.Single(result.StockSavings.Accounts);
+        Assert.Equal(450m, account.TaxPaid);
+        // 8.000 shares + 550 cash − 10.000 + 450 paid in tax = −1.000
+        Assert.Equal(-1000m, account.Return);
+        Assert.Equal(150m, result.StockSavings.ForeignTaxCredit);
+        Assert.Equal(170m + 150m, result.StockSavings.NegativeTaxToCarry);
+    }
+
     [Theory]
     [InlineData("Novo Nordisk B", "DK0062498333", "EQUITY", false, TaxCategory.Realized)]
     [InlineData("iShares Core MSCI World UCITS ETF", "IE00B4L5Y983", null, true, TaxCategory.PositiveList)]
