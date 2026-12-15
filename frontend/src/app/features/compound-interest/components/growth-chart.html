@@ -81,8 +81,7 @@
       >
         <div class="tooltip__title">{{ p.year === 0 ? c.today : c.endOfYear(p.year) }}</div>
         <div class="tooltip__row tooltip__row--total">
-          <span>{{ c.balance }}</span
-          ><strong>{{ p.balance | money }}</strong>
+          <span>{{ c.balance }}</span><strong>{{ p.balance | money }}</strong>
         </div>
         <div class="tooltip__row">
           <span><i class="swatch swatch--contrib"></i>{{ c.deposits }}</span>
