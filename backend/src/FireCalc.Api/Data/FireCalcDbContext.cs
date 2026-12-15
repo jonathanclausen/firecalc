@@ -52,7 +52,9 @@ public class FireCalcDbContext(DbContextOptions<FireCalcDbContext> options) : Db
             e.HasIndex(g => g.UserId);
             e.HasIndex(g => g.AccessTokenHash).IsUnique();
             e.HasIndex(g => g.RefreshTokenHash).IsUnique();
+            e.HasIndex(g => g.PreviousRefreshTokenHash);
             e.Property(g => g.ClientName).HasMaxLength(100);
+            e.Property(g => g.PreviousRefreshTokenHash).HasMaxLength(64);
             e.Property(g => g.AccessTokenHash).HasMaxLength(64);
             e.Property(g => g.RefreshTokenHash).HasMaxLength(64);
         });

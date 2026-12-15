@@ -56,6 +56,9 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             builder.UseSetting($"Auth:AllowedEmails:{i}", $"owner{i}@example.com");
         builder.UseSetting($"Auth:AllowedEmails:{MaxNewUsers + 1}", MemberEmail);
         builder.UseSetting("Auth:AdminEmails:0", OwnerEmail);
+        // Every test client shares one address, so the per-caller OAuth limits are raised (RateLimitTests uses its own).
+        builder.UseSetting("RateLimit:OAuthRegister", "1000");
+        builder.UseSetting("RateLimit:OAuthToken", "1000");
 
         builder.ConfigureTestServices(services =>
         {

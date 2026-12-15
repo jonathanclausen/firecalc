@@ -329,6 +329,11 @@ public class OAuthGrant
     public required string AccessTokenHash { get; set; }
     public DateTimeOffset AccessExpiresAt { get; set; }
     public required string RefreshTokenHash { get; set; }
+    /// <summary>
+    /// The refresh token handed out before the current one. If it turns up again someone else has a copy,
+    /// so the whole connection is ended (OAuth 2.1 refresh token reuse detection).
+    /// </summary>
+    public string? PreviousRefreshTokenHash { get; set; }
     public DateTimeOffset RefreshExpiresAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? LastUsedAt { get; set; }
