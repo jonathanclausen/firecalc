@@ -65,6 +65,9 @@ export class Auth {
   async start() {
     if (this.started) return;
     this.started = true;
+    // Most visits come back already signed in, so wake the API now rather than only on the sign-in
+    // page: its cold start then overlaps loading Firebase instead of following it.
+    this.warmUp();
 
     const config = await firstValueFrom(
       this.http.get<{ firebase?: FirebaseConfig; authEmulator?: string }>('/app-config.json'),
@@ -246,8 +249,8 @@ export class Auth {
   }
 
   /**
-   * Wakes the API and its database while the person picks a login, so the request after sign-in
-   * doesn't wait for a cold start. Only the first sign-out of a page load needs it.
+   * Wakes the API and its database while Firebase loads or the person picks a login, so the first
+   * real request doesn't wait for a cold start. Once per page load is enough.
    */
   private warmUp() {
     if (this.warmedUp) return;

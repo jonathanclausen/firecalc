@@ -7,14 +7,81 @@ namespace FireCalc.Api.Portfolio;
 /// <summary>
 /// Keeps stored daily prices and exchange rates up to date. Prices are fetched when a portfolio is
 /// looked at and the stored ones are more than a few hours old, so no scheduled job is needed.
+/// Only missing history is waited for: prices that are merely a few hours old are shown as they are
+/// while newer ones are fetched alongside (see <see cref="PriceRefresher"/>).
 /// </summary>
-public sealed class PriceService(FireCalcDbContext db, IMarketData market, PriceRefreshState state, ILogger<PriceService> log)
+public sealed class PriceService(FireCalcDbContext db, IMarketData market, PriceRefreshState state, PriceRefresher refresher, ILogger<PriceService> log)
 {
     private static readonly TimeSpan MaxAge = TimeSpan.FromHours(6);
     private const int MaxParallelFetches = 8;
 
-    /// <summary>Finds missing symbols and fetches prices and rates back to <paramref name="from"/>.</summary>
+    /// <summary>
+    /// Makes sure prices and rates reach back to <paramref name="from"/>. History that is missing is
+    /// fetched before this returns. Stored prices that are just old are refreshed alongside, and this
+    /// only waits a moment for that, so a slow price source never holds up the page for long.
+    /// </summary>
     public async Task RefreshAsync(IReadOnlyCollection<Guid> instrumentIds, DateOnly from, string currency, CancellationToken ct)
+    {
+        if (instrumentIds.Count == 0) return;
+        switch (await NeedAsync(instrumentIds, from, currency, ct))
+        {
+            case Need.Now:
+                await RefreshNowAsync(instrumentIds, from, currency, ct);
+                break;
+            case Need.Soon:
+                await refresher.RefreshSoonAsync(instrumentIds, from, currency, ct);
+                break;
+        }
+    }
+
+    private enum Need { Nothing, Soon, Now }
+
+    /// <summary>
+    /// Whether anything must be fetched before the page can be shown (Now), only to bring stored
+    /// prices up to date (Soon), or not at all. Reads the database only; it never calls the price source.
+    /// </summary>
+    private async Task<Need> NeedAsync(IReadOnlyCollection<Guid> instrumentIds, DateOnly from, string currency, CancellationToken ct)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var need = Need.Nothing;
+        var instruments = await db.Instruments.AsNoTracking()
+            .Where(i => instrumentIds.Contains(i.Id))
+            .Select(i => new { i.Id, i.PricesCheckedAt, i.Currency })
+            .ToListAsync(ct);
+
+        var stale = instruments.Where(i => i.PricesCheckedAt is null || now - i.PricesCheckedAt >= MaxAge).ToList();
+        // Never checked, or its prices were reset (a new symbol, older transactions): nothing to show yet.
+        if (stale.Any(i => i.PricesCheckedAt is null)) return Need.Now;
+        if (stale.Count > 0)
+        {
+            var staleIds = stale.Select(i => i.Id).ToList();
+            var firstDates = await db.InstrumentPrices
+                .Where(p => staleIds.Contains(p.InstrumentId))
+                .GroupBy(p => p.InstrumentId)
+                .Select(g => new { g.Key, First = g.Min(p => p.Date) })
+                .ToDictionaryAsync(x => x.Key, x => x.First, ct);
+            // An instrument the source had no prices for stays without history; asking again can wait.
+            if (firstDates.Values.Any(first => first > from.AddDays(7))) return Need.Now;
+            need = Need.Soon;
+        }
+
+        foreach (var fx in instruments.Select(i => i.Currency).OfType<string>().Where(c => c != currency).Distinct())
+        {
+            var key = $"{fx}/{currency}";
+            if (state.FxCheckedAt.TryGetValue(key, out var checkedAt) && checkedAt.From <= from
+                && now - checkedAt.At < (checkedAt.Complete ? MaxAge : TimeSpan.FromMinutes(5))) continue;
+            // Not checked since this server started. Rates that are already stored reach far enough
+            // back to show the page, so a fresh start doesn't wait on the price source for them.
+            var first = await db.FxRates.Where(r => r.Currency == fx && r.QuoteCurrency == currency)
+                .MinAsync(r => (DateOnly?)r.Date, ct);
+            if (first is null || first > from.AddDays(7)) return Need.Now;
+            need = Need.Soon;
+        }
+        return need;
+    }
+
+    /// <summary>Finds missing symbols and fetches prices and rates back to <paramref name="from"/>.</summary>
+    internal async Task RefreshNowAsync(IReadOnlyCollection<Guid> instrumentIds, DateOnly from, string currency, CancellationToken ct)
     {
         if (instrumentIds.Count == 0) return;
         await state.Lock.WaitAsync(ct);
@@ -150,4 +217,57 @@ public sealed class PriceRefreshState
 {
     public SemaphoreSlim Lock { get; } = new(1, 1);
     public ConcurrentDictionary<string, (DateTimeOffset At, DateOnly From, bool Complete)> FxCheckedAt { get; } = new();
+}
+
+/// <summary>
+/// Brings stored prices up to date beside the request that noticed they were old. The request waits a
+/// short while, so a quick price source still gives fresh prices at once; past that it answers with the
+/// stored ones and the refresh finishes on its own, with its own database context. One refresh runs at a
+/// time, and requests that come while it runs share its waiting time instead of adding their own.
+/// </summary>
+public sealed class PriceRefresher(IServiceScopeFactory scopes, IHostApplicationLifetime lifetime, ILogger<PriceRefresher> log)
+{
+    /// <summary>How long a request waits for a refresh before it uses the stored prices.</summary>
+    public TimeSpan WaitBudget { get; set; } = TimeSpan.FromSeconds(1.5);
+
+    private readonly Lock _gate = new();
+    private Task _running = Task.CompletedTask;
+    private DateTimeOffset _waitUntil;
+
+    public async Task RefreshSoonAsync(IReadOnlyCollection<Guid> instrumentIds, DateOnly from, string currency, CancellationToken ct)
+    {
+        Task running;
+        TimeSpan wait;
+        lock (_gate)
+        {
+            if (_running.IsCompleted)
+            {
+                // A request that comes while another refresh runs doesn't start its own: its instruments are
+                // still old the next time they are looked at, and are refreshed then.
+                var ids = instrumentIds.ToList();
+                _running = Task.Run(() => RunAsync(ids, from, currency));
+                _waitUntil = DateTimeOffset.UtcNow + WaitBudget;
+            }
+            running = _running;
+            wait = _waitUntil - DateTimeOffset.UtcNow;
+        }
+        if (wait > TimeSpan.Zero)
+            await Task.WhenAny(running, Task.Delay(wait, ct));
+    }
+
+    private async Task RunAsync(List<Guid> instrumentIds, DateOnly from, string currency)
+    {
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<PriceService>()
+                .RefreshNowAsync(instrumentIds, from, currency, lifetime.ApplicationStopping);
+        }
+        catch (Exception e)
+        {
+            // When shutting down, the next look at the portfolio simply tries again.
+            if (!lifetime.ApplicationStopping.IsCancellationRequested)
+                log.LogWarning(e, "Refreshing prices in the background failed");
+        }
+    }
 }
