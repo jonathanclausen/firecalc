@@ -12,7 +12,7 @@
 @if (scenarios.error()) {
   <p class="alert" role="alert">{{ t.error }}</p>
 } @else if (!scenarios.hasValue()) {
-  <p class="muted">{{ t.loading }}</p>
+  <app-skeleton />
 } @else if (notFound()) {
   <p class="alert" role="alert">{{ s.notFound }}</p>
   <a class="btn btn--secondary" routerLink="/planner/future">{{ t.cancel }}</a>

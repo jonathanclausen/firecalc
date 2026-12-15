@@ -167,7 +167,7 @@
 @if (homes.error()) {
   <p class="alert" role="alert">{{ t.error }}</p>
 } @else if (!homes.hasValue()) {
-  <p class="muted">{{ t.loading }}</p>
+  <app-skeleton />
 } @else {
   <div class="stack">
     @for (home of visible(); track home.id) {

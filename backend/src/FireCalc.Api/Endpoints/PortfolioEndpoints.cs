@@ -9,6 +9,9 @@ namespace FireCalc.Api.Endpoints;
 
 public static class PortfolioEndpoints
 {
+    /// <summary>Whether opening the portfolio now waits for prices from the source.</summary>
+    public record PriceStatusDto(bool Fetching);
+
     public record PortfolioDto(string Currency, DateOnly AsOf, decimal Value, decimal DayChange, List<AccountPortfolio> Accounts);
     public record AccountValueDto(Guid AccountId, decimal Value);
 
@@ -89,6 +92,20 @@ public static class PortfolioEndpoints
 
     public static void MapPortfolioEndpoints(this RouteGroupBuilder api)
     {
+        // Asked beside the portfolio and overview requests, so the app can say it is getting the latest
+        // prices while those wait for them.
+        api.MapGet("/prices/status", async (ClaimsPrincipal principal, FireCalcDbContext db, PriceService prices, CancellationToken ct) =>
+        {
+            var user = await db.GetOrCreateUserAsync(principal, ct);
+            var transactions = await db.Transactions.AsNoTracking()
+                .Where(t => db.Accounts.Any(a => a.Id == t.AccountId && a.UserId == user.Id))
+                .Select(t => new { t.Date, t.InstrumentId })
+                .ToListAsync(ct);
+            var ids = transactions.Select(t => t.InstrumentId).OfType<Guid>().Distinct().ToList();
+            var fetching = ids.Count > 0 && await prices.WouldFetchAsync(ids, transactions.Min(t => t.Date), user.Currency, ct);
+            return new PriceStatusDto(fetching);
+        });
+
         api.MapGet("/portfolio", async (DateOnly? date, ClaimsPrincipal principal, FireCalcDbContext db, PortfolioValuation valuation, CancellationToken ct) =>
         {
             var user = await db.GetOrCreateUserAsync(principal, ct);

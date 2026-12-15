@@ -229,16 +229,8 @@ public class PortfolioTests(ApiFactory factory) : IClassFixture<ApiFactory>
         await db.Instruments.Where(i => i.Id == id).ExecuteUpdateAsync(s => s.SetProperty(i => i.PricesCheckedAt, at));
     }
 
-    private async Task<DateTimeOffset?> PricesCheckedAt(string instrumentId)
-    {
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<FireCalcDbContext>();
-        var id = Guid.Parse(instrumentId);
-        return await db.Instruments.Where(i => i.Id == id).Select(i => i.PricesCheckedAt).SingleAsync();
-    }
-
     [Fact]
-    public async Task Old_prices_are_shown_at_once_and_refreshed_alongside()
+    public async Task Old_prices_are_brought_up_to_date_before_answering()
     {
         var m = factory.MarketData;
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
@@ -250,59 +242,55 @@ public class PortfolioTests(ApiFactory factory) : IClassFixture<ApiFactory>
             date = today.AddDays(-30).ToString("yyyy-MM-dd"), type = "buy", instrument = new { symbol = "AGE.CO", name = "Old prices" }, quantity = 10, amount = -1000,
         })).Content.ReadFromJsonAsync<JsonElement>();
         var instrumentId = tx.GetProperty("instrumentId").GetString()!;
-        Assert.Equal(1100m, (await client.GetFromJsonAsync<JsonElement>("/api/portfolio")).GetProperty("accounts")[0].GetProperty("positions")[0].GetProperty("value").GetDecimal());
+        static decimal Value(JsonElement p) => p.GetProperty("accounts")[0].GetProperty("positions")[0].GetProperty("value").GetDecimal();
+        Assert.Equal(1100m, Value(await client.GetFromJsonAsync<JsonElement>("/api/portfolio")));
 
-        // Seven hours later the source has a new close, but answers slowly.
+        Assert.False((await client.GetFromJsonAsync<JsonElement>("/api/prices/status")).GetProperty("fetching").GetBoolean());
+
+        // Seven hours later the source has a new close: the page shows it, never the old one, and the
+        // app can tell beforehand that it will wait for it.
         await SetPricesCheckedAt(instrumentId, DateTimeOffset.UtcNow.AddHours(-7));
+        Assert.True((await client.GetFromJsonAsync<JsonElement>("/api/prices/status")).GetProperty("fetching").GetBoolean());
         m.Prices["AGE.CO"] = new("DKK", [new(today.AddDays(-30), 100m), new(today.AddDays(-1), 110m), new(today, 130m)]);
-        m.Delay = TimeSpan.FromSeconds(4);
-        try
-        {
-            var watch = System.Diagnostics.Stopwatch.StartNew();
-            var stale = await client.GetFromJsonAsync<JsonElement>("/api/portfolio");
-            Assert.True(watch.Elapsed < TimeSpan.FromSeconds(3), $"Waited {watch.Elapsed} for the price source");
-            Assert.Equal(1100m, stale.GetProperty("accounts")[0].GetProperty("positions")[0].GetProperty("value").GetDecimal());
-
-            // The refresh carries on without the request and stores the new close.
-            for (var i = 0; i < 100 && await PricesCheckedAt(instrumentId) < DateTimeOffset.UtcNow.AddHours(-1); i++)
-                await Task.Delay(100);
-        }
-        finally
-        {
-            m.Delay = TimeSpan.Zero;
-        }
-        Assert.Equal(1300m, (await client.GetFromJsonAsync<JsonElement>("/api/portfolio")).GetProperty("accounts")[0].GetProperty("positions")[0].GetProperty("value").GetDecimal());
+        Assert.Equal(1300m, Value(await client.GetFromJsonAsync<JsonElement>("/api/portfolio")));
+        Assert.False((await client.GetFromJsonAsync<JsonElement>("/api/prices/status")).GetProperty("fetching").GetBoolean());
     }
 
     [Fact]
-    public async Task A_fresh_start_does_not_wait_for_stored_exchange_rates()
+    public async Task A_fresh_start_does_not_fetch_exchange_rates_already_stored_for_today()
     {
         var m = factory.MarketData;
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        m.Prices["FXW.ST"] = new("SEK", [new(today.AddDays(-30), 100m), new(today, 100m)]);
-        m.Fx["SEK"] = [new(today.AddDays(-30), 0.6m), new(today.AddDays(-1), 0.6m)];
+        var latest = today.DayOfWeek switch { DayOfWeek.Saturday => today.AddDays(-1), DayOfWeek.Sunday => today.AddDays(-2), _ => today };
+        // A currency no other test uses, as rates are shared by everyone.
+        m.Prices["FXW.IC"] = new("ISK", [new(today.AddDays(-30), 100m), new(today, 100m)]);
+        m.Fx["ISK"] = [new(today.AddDays(-30), 0.6m), new(latest, 0.6m)];
         var client = NewOwner();
         var account = await CreateAccount(client);
         await client.PostAsJsonAsync($"/api/accounts/{account}/transactions", new
         {
-            date = today.AddDays(-30).ToString("yyyy-MM-dd"), type = "buy", instrument = new { symbol = "FXW.ST", name = "Swedish share" }, quantity = 10, amount = -600,
+            date = today.AddDays(-30).ToString("yyyy-MM-dd"), type = "buy", instrument = new { symbol = "FXW.IC", name = "Icelandic share" }, quantity = 10, amount = -600,
         });
-        Assert.Equal(600m, (await client.GetFromJsonAsync<JsonElement>("/api/portfolio")).GetProperty("accounts")[0].GetProperty("positions")[0].GetProperty("value").GetDecimal());
+        await client.GetFromJsonAsync<JsonElement>("/api/portfolio");
 
-        // A new server remembers no exchange-rate checks, but the stored rates are enough to answer.
-        factory.Services.GetRequiredService<PriceRefreshState>().FxCheckedAt.Clear();
-        m.Delay = TimeSpan.FromSeconds(4);
-        try
+        // A new server remembers no checks, but today's rate is already stored.
+        var state = factory.Services.GetRequiredService<PriceRefreshState>();
+        state.FxCheckedAt.Clear();
+        var before = m.FxRequests;
+        Assert.False((await client.GetFromJsonAsync<JsonElement>("/api/prices/status")).GetProperty("fetching").GetBoolean());
+        await client.GetFromJsonAsync<JsonElement>("/api/portfolio");
+        Assert.Equal(before, m.FxRequests);
+
+        // Rates that stop before the latest trading day are fetched again.
+        state.FxCheckedAt.Clear();
+        using (var scope = factory.Services.CreateScope())
         {
-            var watch = System.Diagnostics.Stopwatch.StartNew();
-            Assert.Equal(600m, (await client.GetFromJsonAsync<JsonElement>("/api/portfolio")).GetProperty("accounts")[0].GetProperty("positions")[0].GetProperty("value").GetDecimal());
-            Assert.True(watch.Elapsed < TimeSpan.FromSeconds(3), $"Waited {watch.Elapsed} for exchange rates");
-            await Task.Delay(TimeSpan.FromSeconds(4.5));
+            var db = scope.ServiceProvider.GetRequiredService<FireCalcDbContext>();
+            await db.FxRates.Where(r => r.Currency == "ISK" && r.Date == latest).ExecuteDeleteAsync();
         }
-        finally
-        {
-            m.Delay = TimeSpan.Zero;
-        }
+        Assert.True((await client.GetFromJsonAsync<JsonElement>("/api/prices/status")).GetProperty("fetching").GetBoolean());
+        await client.GetFromJsonAsync<JsonElement>("/api/portfolio");
+        Assert.Equal(before + 1, m.FxRequests);
     }
 
     [Fact]

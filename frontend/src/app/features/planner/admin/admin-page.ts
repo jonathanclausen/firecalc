@@ -1,3 +1,4 @@
+import { Skeleton } from '../../../shared/skeleton';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { I18n } from '../../../core/i18n/i18n';
@@ -59,6 +60,7 @@ const PAGE_SIZE = 50;
 /** Admins only: who has signed up, and how far they are with getting started. */
 @Component({
   selector: 'app-admin-page',
+  imports: [Skeleton],
   templateUrl: './admin-page.html',
   styleUrl: './admin-page.scss',
 })

@@ -1,3 +1,4 @@
+import { Skeleton } from '../../../../shared/skeleton';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { Portfolio } from '../../../../core/api/planner-api';
 import { I18n } from '../../../../core/i18n/i18n';
@@ -10,7 +11,7 @@ import { SecurityRowView } from './security-row';
 /** The "Udvikling" tab: the value now, its chart over the period, key figures and the biggest movers. */
 @Component({
   selector: 'app-development-tab',
-  imports: [LineChart, PeriodPicker, SecurityRowView],
+  imports: [Skeleton, LineChart, PeriodPicker, SecurityRowView],
   templateUrl: './development-tab.html',
   styleUrl: './development-tab.scss',
 })

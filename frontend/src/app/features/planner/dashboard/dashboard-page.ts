@@ -1,3 +1,4 @@
+import { Skeleton } from '../../../shared/skeleton';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -19,7 +20,7 @@ export const INCLUDE_HOME_KEY = 'firecalc.includeHome';
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [RouterLink, MoneyPipe, NetWorthChart, HelpTip, GettingStarted],
+  imports: [Skeleton, RouterLink, MoneyPipe, NetWorthChart, HelpTip, GettingStarted],
   templateUrl: './dashboard-page.html',
   styleUrl: './dashboard-page.scss',
 })

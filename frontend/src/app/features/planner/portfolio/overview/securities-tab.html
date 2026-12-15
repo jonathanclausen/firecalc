@@ -50,7 +50,7 @@
   @if (period.history.error()) {
     <p class="alert" role="alert">{{ h.error }}</p>
   } @else if (!history()) {
-    <p class="muted">{{ i18n.t().planner.loading }}</p>
+    <app-skeleton kind="rows" />
   } @else if (rows().length === 0) {
     <p class="muted">{{ h.noHoldings }}</p>
   } @else if (view() === 'list') {

@@ -1,3 +1,4 @@
+import { Skeleton } from '../../../shared/skeleton';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -39,7 +40,7 @@ interface Row {
 /** Saved scenarios projected from today's net worth, side by side. */
 @Component({
   selector: 'app-future-page',
-  imports: [RouterLink, MoneyPipe, LineChart, CurrentCourse],
+  imports: [Skeleton, RouterLink, MoneyPipe, LineChart, CurrentCourse],
   templateUrl: './future-page.html',
   styleUrl: './future-page.scss',
 })

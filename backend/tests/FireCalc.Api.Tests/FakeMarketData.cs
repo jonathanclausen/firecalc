@@ -10,8 +10,8 @@ public sealed class FakeMarketData : IMarketData
     public Dictionary<string, List<DailyClose>> Fx { get; } = [];
     private int _priceRequests;
     public int PriceRequests => _priceRequests;
-    /// <summary>How long every call takes, to stand in for a slow price source.</summary>
-    public TimeSpan Delay { get; set; }
+    private int _fxRequests;
+    public int FxRequests => _fxRequests;
 
     public Task<List<SymbolMatch>> SearchAsync(string query, CancellationToken ct) =>
         Task.FromResult(Search.GetValueOrDefault(query) ?? []);
@@ -19,7 +19,7 @@ public sealed class FakeMarketData : IMarketData
     public async Task<PriceHistory?> GetDailyClosesAsync(string symbol, DateOnly from, CancellationToken ct)
     {
         Interlocked.Increment(ref _priceRequests);
-        if (Delay > TimeSpan.Zero) await Task.Delay(Delay, ct);
+        await Task.Yield();
         return Prices.TryGetValue(symbol, out var p)
             ? p with { Closes = p.Closes.Where(c => c.Date >= from).ToList() }
             : null;
@@ -27,7 +27,8 @@ public sealed class FakeMarketData : IMarketData
 
     public async Task<List<DailyClose>> GetFxRatesAsync(string currency, string quote, DateOnly from, CancellationToken ct)
     {
-        if (Delay > TimeSpan.Zero) await Task.Delay(Delay, ct);
+        Interlocked.Increment(ref _fxRequests);
+        await Task.Yield();
         return (Fx.GetValueOrDefault(currency) ?? []).Where(r => r.Date >= from).ToList();
     }
 }

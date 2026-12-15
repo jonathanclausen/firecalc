@@ -28,7 +28,7 @@
 } @else if (course(); as dash) {
   <app-current-course [dashboard]="dash" />
 } @else if (!view()) {
-  <p class="muted">{{ t.loading }}</p>
+  <app-skeleton />
 }
 
 <section class="intro scenarios-intro">
@@ -83,7 +83,7 @@
   @if (failed()) {
     <p class="alert" role="alert">{{ t.error }}</p>
   } @else if (loading()) {
-    <p class="muted">{{ t.loading }}</p>
+    <app-skeleton kind="chart" />
   } @else if (rows().length === 0) {
     <section class="card empty">
       <h2>{{ f.emptyTitle }}</h2>

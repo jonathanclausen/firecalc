@@ -11,7 +11,7 @@
 @if (accounts.error()) {
   <p class="alert" role="alert">{{ t.error }}</p>
 } @else if (!accounts.hasValue()) {
-  <p class="muted">{{ t.loading }}</p>
+  <app-skeleton kind="rows" />
 } @else {
   <div class="layout">
     <section class="card form">

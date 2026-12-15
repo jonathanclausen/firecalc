@@ -1,3 +1,4 @@
+import { Skeleton } from '../../../../shared/skeleton';
 import { Component, PLATFORM_ID, computed, inject, output, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { I18n } from '../../../../core/i18n/i18n';
@@ -14,7 +15,7 @@ const MAX_DOWN = 25;
 /** The "Papirer" tab: every security across accounts for the period, as a list or a heat map. */
 @Component({
   selector: 'app-securities-tab',
-  imports: [PeriodPicker, SecurityRowView],
+  imports: [Skeleton, PeriodPicker, SecurityRowView],
   templateUrl: './securities-tab.html',
   styleUrl: './securities-tab.scss',
 })

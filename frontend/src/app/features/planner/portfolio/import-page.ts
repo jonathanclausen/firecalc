@@ -1,3 +1,4 @@
+import { Skeleton } from '../../../shared/skeleton';
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -15,7 +16,7 @@ import { CurrencySettings } from '../../../core/settings/currency';
 /** Uploads a Nordnet or Saxo transaction export: preview first, then import (/planner/portfolio/import). */
 @Component({
   selector: 'app-import-page',
-  imports: [RouterLink],
+  imports: [Skeleton, RouterLink],
   templateUrl: './import-page.html',
   styleUrl: './import-page.scss',
 })

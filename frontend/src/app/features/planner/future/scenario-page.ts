@@ -1,3 +1,4 @@
+import { Skeleton } from '../../../shared/skeleton';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -58,7 +59,7 @@ const DEFAULTS: Record<NumberField, number> = {
 /** Creates or edits one scenario, with a live preview of its projection. */
 @Component({
   selector: 'app-scenario-page',
-  imports: [RouterLink, DecimalInput, MoneyPipe, LineChart],
+  imports: [Skeleton, RouterLink, DecimalInput, MoneyPipe, LineChart],
   templateUrl: './scenario-page.html',
   styleUrl: './scenario-page.scss',
 })

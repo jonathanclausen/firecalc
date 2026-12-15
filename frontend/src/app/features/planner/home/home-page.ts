@@ -1,3 +1,4 @@
+import { Skeleton } from '../../../shared/skeleton';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import {
@@ -45,7 +46,7 @@ interface AmountDraft {
  */
 @Component({
   selector: 'app-home-page',
-  imports: [MoneyPipe, DecimalInput, NgTemplateOutlet],
+  imports: [Skeleton, MoneyPipe, DecimalInput, NgTemplateOutlet],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
 })

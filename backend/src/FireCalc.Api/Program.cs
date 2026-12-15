@@ -33,7 +33,6 @@ builder.Services.AddHttpClient<IMarketData, YahooMarketData>(c =>
     c.Timeout = TimeSpan.FromSeconds(15);
 });
 builder.Services.AddSingleton<PriceRefreshState>();
-builder.Services.AddSingleton<PriceRefresher>();
 builder.Services.AddScoped<PriceService>();
 builder.Services.AddScoped<PortfolioValuation>();
 builder.Services.AddScoped<PortfolioHistory>();

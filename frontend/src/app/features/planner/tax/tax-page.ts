@@ -1,3 +1,4 @@
+import { Skeleton } from '../../../shared/skeleton';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
@@ -24,7 +25,7 @@ const FIRST_YEAR = 2024;
  */
 @Component({
   selector: 'app-tax-page',
-  imports: [RouterLink, NgTemplateOutlet, DecimalInput],
+  imports: [Skeleton, RouterLink, NgTemplateOutlet, DecimalInput],
   templateUrl: './tax-page.html',
   styleUrl: './tax-page.scss',
 })

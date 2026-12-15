@@ -33,7 +33,7 @@
 @if (failed()) {
   <p class="alert" role="alert">{{ t.error }}</p>
 } @else if (loading()) {
-  <p class="muted">{{ t.loading }}</p>
+  <app-skeleton />
 } @else if (accounts.value()!.length === 0 && !view()!.latest) {
   <section class="card empty">
     <h2>{{ d.startTitle }}</h2>

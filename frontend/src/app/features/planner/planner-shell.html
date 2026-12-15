@@ -178,6 +178,12 @@
       </header>
 
       <div class="app__main">
+        @if (prices.fetching()) {
+          <div class="price-banner" role="status">
+            <span class="spinner" aria-hidden="true"></span>
+            {{ t.fetchingPrices }}
+          </div>
+        }
         @if (auth.user()?.hasDemo) {
           <div class="demo-banner" role="status">
             <span>

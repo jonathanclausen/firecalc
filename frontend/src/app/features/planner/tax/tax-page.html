@@ -29,9 +29,7 @@
 @if (report.error() && !d) {
   <p class="alert" role="alert">{{ i18n.t().planner.error }}</p>
 } @else if (!d) {
-  <p class="muted loading" role="status">
-    <span class="spinner" aria-hidden="true"></span> {{ i18n.t().planner.loading }}
-  </p>
+  <app-skeleton />
 } @else if (!hasAnything()) {
   <section class="card empty">
     <h2>{{ p.noneTitle }}</h2>
