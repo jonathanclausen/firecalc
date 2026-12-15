@@ -224,6 +224,12 @@ public enum TransactionType
 public class Instrument
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
+    /// <summary>
+    /// Null for a security shared by everyone who holds it, which only the price lookup changes. Otherwise the
+    /// one user who may see and change it: securities added since December 2026 and a person's own corrections
+    /// of a shared one start out as their own, so nobody can change what someone else sees.
+    /// </summary>
+    public Guid? OwnerUserId { get; set; }
     public string? Isin { get; set; }
     /// <summary>Yahoo Finance symbol, e.g. NOVO-B.CO. Null until found or set by hand.</summary>
     public string? Symbol { get; set; }

@@ -59,6 +59,9 @@ public static class MeEndpoints
                 await using var tx = await db.Database.BeginTransactionAsync(ct);
                 // Old snapshot entries point at accounts without cascading, so they go first.
                 await db.Snapshots.Where(s => s.UserId == user.Id).ExecuteDeleteAsync(ct);
+                // Transactions point at the user's own securities without cascading, so accounts (and with them
+                // their transactions) go before the securities do.
+                await db.Accounts.Where(a => a.UserId == user.Id).ExecuteDeleteAsync(ct);
                 await db.Users.Where(u => u.Id == user.Id).ExecuteDeleteAsync(ct);
                 await tx.CommitAsync(ct);
             });

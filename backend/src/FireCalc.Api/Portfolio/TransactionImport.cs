@@ -94,7 +94,7 @@ public sealed class TransactionImport(FireCalcDbContext db)
                 else if (brokerAccount is not null) target.BrokerAccountId ??= brokerAccount;
             }
             foreach (var (tx, to) in toMove) tx.AccountId = to.Id;
-            await AddAsync(plan, allFresh, broker, ct);
+            await AddAsync(plan, allFresh, broker, user.Id, ct);
             await db.SaveChangesAsync(ct);
         }
 
@@ -232,20 +232,23 @@ public sealed class TransactionImport(FireCalcDbContext db)
     }
 
     private async Task AddAsync(
-        List<(string? BrokerAccount, Account Account, bool IsNew, bool FirstTime, List<ImportRow> Rows)> plan, List<ImportRow> fresh, string broker, CancellationToken ct)
+        List<(string? BrokerAccount, Account Account, bool IsNew, bool FirstTime, List<ImportRow> Rows)> plan, List<ImportRow> fresh, string broker, Guid userId, CancellationToken ct)
     {
         if (fresh.Count == 0) return;
         var isins = fresh.Select(r => r.Isin).OfType<string>().Distinct().ToList();
-        var instruments = await db.Instruments.Where(i => isins.Contains(i.Isin!)).ToDictionaryAsync(i => i.Isin!, ct);
+        // The person's own copy of a security wins over the shared one.
+        var instruments = (await db.Instruments.Visible(userId).Where(i => isins.Contains(i.Isin!)).ToListAsync(ct))
+            .GroupBy(i => i.Isin!).ToDictionary(g => g.Key, g => g.First());
         foreach (var row in fresh.Where(r => r.Isin is not null))
         {
             if (!instruments.TryGetValue(row.Isin!, out var instrument))
             {
-                instrument = new Instrument { Isin = row.Isin, Name = Truncate(row.Name ?? row.Isin!, 200) };
+                // New securities are the person's own, so the name in their file is never shown to anyone else.
+                instrument = new Instrument { OwnerUserId = userId, Isin = row.Isin, Name = InstrumentAccess.CleanName(row.Name, row.Isin!) };
                 instruments[row.Isin!] = instrument;
                 db.Instruments.Add(instrument);
             }
-            instrument.Symbol ??= row.Symbol;
+            if (instrument.OwnerUserId == userId) instrument.Symbol ??= row.Symbol;
             // Older transactions may need price history that isn't stored yet.
             instrument.PricesCheckedAt = null;
         }
