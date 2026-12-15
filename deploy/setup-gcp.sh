@@ -42,8 +42,8 @@ rm "$policy"
 
 echo "== Service accounts"
 # deploy / deploy-preview: used by GitHub Actions. api / api-preview: run the APIs, each reading only
-# its own database secret. web: runs both web services and may call the APIs.
-for name in deploy deploy-preview api api-preview web; do
+# its own database secret. web / web-preview: run the web services, each allowed to call only its own API.
+for name in deploy deploy-preview api api-preview web web-preview; do
   if ! gcloud iam service-accounts describe "$(sa "$name")" >/dev/null 2>&1; then
     gcloud iam service-accounts create "firecalc-$name" --display-name="FireCalc $name"
   fi
@@ -87,20 +87,27 @@ echo "== Database connection strings (Secret Manager)"
 db_secret firecalc-db "$(sa api)" "Paste the Neon PRODUCTION connection string"
 db_secret firecalc-db-preview "$(sa api-preview)" "Paste the Neon DEV branch connection string"
 
-echo "== Preview services (placeholders until the first preview deploy)"
-for service in api web; do
-  if ! gcloud run services describe "firecalc-$service-preview" --region="$REGION" >/dev/null 2>&1; then
-    if [ "$service" = api ]; then runtime=$(sa api-preview); else runtime=$(sa web); fi
-    gcloud run deploy "firecalc-$service-preview" --region="$REGION" \
+echo "== Services (placeholders until the first deploy, so permissions can be set on them)"
+for service in api api-preview web-preview; do
+  if ! gcloud run services describe "firecalc-$service" --region="$REGION" >/dev/null 2>&1; then
+    gcloud run deploy "firecalc-$service" --region="$REGION" \
       --image=us-docker.pkg.dev/cloudrun/container/hello \
-      --service-account="$runtime" --no-allow-unauthenticated --max-instances=1 --quiet
+      --service-account="$(sa "$service")" --no-allow-unauthenticated --max-instances=1 --quiet
   fi
 done
 
 echo "== Permissions"
-# The web services may call the private APIs.
-gcloud projects add-iam-policy-binding "$PROJECT_ID" \
-  --member="serviceAccount:$(sa web)" --role=roles/run.invoker --condition=None >/dev/null
+# Each web service may call its own private API, and nothing else: preview code can't reach production.
+gcloud run services add-iam-policy-binding firecalc-api --region="$REGION" \
+  --member="serviceAccount:$(sa web)" --role=roles/run.invoker >/dev/null
+gcloud run services add-iam-policy-binding firecalc-api-preview --region="$REGION" \
+  --member="serviceAccount:$(sa web-preview)" --role=roles/run.invoker >/dev/null
+# Earlier versions of this script let the web identity call every service in the project, and ran the
+# preview web service as that same identity. Both are taken back (nothing happens if they aren't there).
+gcloud projects remove-iam-policy-binding "$PROJECT_ID" \
+  --member="serviceAccount:$(sa web)" --role=roles/run.invoker --condition=None >/dev/null 2>&1 || true
+gcloud iam service-accounts remove-iam-policy-binding "$(sa web)" \
+  --member="serviceAccount:$(sa deploy-preview)" --role=roles/iam.serviceAccountUser >/dev/null 2>&1 || true
 # Production deploys may manage any Cloud Run service; preview deploys only the two preview ones.
 gcloud projects add-iam-policy-binding "$PROJECT_ID" \
   --member="serviceAccount:$(sa deploy)" --role=roles/run.admin --condition=None >/dev/null
@@ -116,7 +123,7 @@ done
 gcloud artifacts repositories add-iam-policy-binding firecalc --location="$REGION" \
   --member="serviceAccount:$(sa deploy)" --role=roles/artifactregistry.admin >/dev/null
 # Each deploy account may run services as the identities its environment uses.
-for pair in deploy:api deploy:web deploy-preview:api-preview deploy-preview:web; do
+for pair in deploy:api deploy:web deploy-preview:api-preview deploy-preview:web-preview; do
   gcloud iam service-accounts add-iam-policy-binding "$(sa "${pair#*:}")" \
     --member="serviceAccount:$(sa "${pair%%:*}")" --role=roles/iam.serviceAccountUser >/dev/null
 done

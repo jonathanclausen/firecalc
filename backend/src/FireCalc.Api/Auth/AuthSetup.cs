@@ -21,6 +21,10 @@ public class AuthOptions
     public string[] AllowedEmails { get; set; } = [];
 
     public string Issuer => Authority ?? $"https://securetoken.google.com/{FirebaseProjectId}";
+
+    /// <summary>Whether a verified email may use the app: anyone while sign-up is open, else only the allow-list.</summary>
+    public bool MayUse(string? email) =>
+        email is not null && (OpenSignUp || AllowedEmails.Any(a => string.Equals(a.Trim(), email, StringComparison.OrdinalIgnoreCase)));
 }
 
 public static class AuthSetup
@@ -46,11 +50,11 @@ public static class AuthSetup
                 o.TokenValidationParameters.NameClaimType = "email";
             });
 
-        var allowed = options.AllowedEmails.Select(e => e.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        services.AddSingleton(options);
         services.AddAuthorizationBuilder()
             .AddPolicy(OwnerPolicy, p => p
                 .RequireAuthenticatedUser()
-                .RequireAssertion(ctx => HasVerifiedEmail(ctx.User) && (options.OpenSignUp || allowed.Contains(ctx.User.FindFirstValue("email")!))));
+                .RequireAssertion(ctx => HasVerifiedEmail(ctx.User) && options.MayUse(ctx.User.FindFirstValue("email"))));
 
         return services;
     }

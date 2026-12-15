@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -67,15 +68,17 @@ builder.Services.AddMcpServer(o =>
     // Stateless: every call stands alone, so any Cloud Run instance can answer it and nothing is kept between calls.
     .WithHttpTransport(o => o.Stateless = true)
     .WithTools<FireCalcTools>(FireCalcTools.Json);
-// Anyone may register an app or ask for a token, so both are held to a modest pace.
+// Anyone may register an app or ask for a token, so both are held to a modest pace per caller. The web server
+// passes the caller's address on (see ClientAddress); one busy caller can't block everyone else's logins.
+var registerLimit = builder.Configuration.GetValue("RateLimit:OAuthRegister", 10);
+var tokenLimit = builder.Configuration.GetValue("RateLimit:OAuthToken", 30);
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    o.AddFixedWindowLimiter(OAuthEndpoints.RateLimitPolicy, w =>
-    {
-        w.PermitLimit = 30;
-        w.Window = TimeSpan.FromMinutes(1);
-    });
+    o.AddPolicy(OAuthEndpoints.RegisterRateLimit, http => RateLimitPartition.GetFixedWindowLimiter(
+        ClientAddress.Of(http), _ => new FixedWindowRateLimiterOptions { PermitLimit = registerLimit, Window = TimeSpan.FromMinutes(10) }));
+    o.AddPolicy(OAuthEndpoints.TokenRateLimit, http => RateLimitPartition.GetFixedWindowLimiter(
+        ClientAddress.Of(http), _ => new FixedWindowRateLimiterOptions { PermitLimit = tokenLimit, Window = TimeSpan.FromMinutes(1) }));
 });
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];

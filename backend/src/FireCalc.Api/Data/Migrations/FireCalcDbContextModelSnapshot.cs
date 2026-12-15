@@ -210,6 +210,9 @@ namespace FireCalc.Api.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<Guid?>("OwnerUserId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset?>("PricesCheckedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -224,6 +227,10 @@ namespace FireCalc.Api.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Isin")
+                        .IsUnique()
+                        .HasFilter("\"OwnerUserId\" IS NULL");
+
+                    b.HasIndex("OwnerUserId", "Isin")
                         .IsUnique();
 
                     b.ToTable("Instruments");
@@ -411,6 +418,10 @@ namespace FireCalc.Api.Data.Migrations
                     b.Property<DateTimeOffset?>("LastUsedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("PreviousRefreshTokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<DateTimeOffset>("RefreshExpiresAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -428,6 +439,8 @@ namespace FireCalc.Api.Data.Migrations
                         .IsUnique();
 
                     b.HasIndex("ClientId");
+
+                    b.HasIndex("PreviousRefreshTokenHash");
 
                     b.HasIndex("RefreshTokenHash")
                         .IsUnique();
@@ -775,6 +788,14 @@ namespace FireCalc.Api.Data.Migrations
                         .HasForeignKey("HomeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("FireCalc.Api.Data.Instrument", b =>
+                {
+                    b.HasOne("FireCalc.Api.Data.User", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Cascade);
                 });
 
             modelBuilder.Entity("FireCalc.Api.Data.InstrumentPrice", b =>

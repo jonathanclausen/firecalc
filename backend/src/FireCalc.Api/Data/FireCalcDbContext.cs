@@ -52,7 +52,9 @@ public class FireCalcDbContext(DbContextOptions<FireCalcDbContext> options) : Db
             e.HasIndex(g => g.UserId);
             e.HasIndex(g => g.AccessTokenHash).IsUnique();
             e.HasIndex(g => g.RefreshTokenHash).IsUnique();
+            e.HasIndex(g => g.PreviousRefreshTokenHash);
             e.Property(g => g.ClientName).HasMaxLength(100);
+            e.Property(g => g.PreviousRefreshTokenHash).HasMaxLength(64);
             e.Property(g => g.AccessTokenHash).HasMaxLength(64);
             e.Property(g => g.RefreshTokenHash).HasMaxLength(64);
         });
@@ -157,7 +159,10 @@ public class FireCalcDbContext(DbContextOptions<FireCalcDbContext> options) : Db
 
         b.Entity<Instrument>(e =>
         {
-            e.HasIndex(i => i.Isin).IsUnique();
+            // One shared row per ISIN, and at most one own row per ISIN for each user.
+            e.HasIndex(i => i.Isin).IsUnique().HasFilter("\"OwnerUserId\" IS NULL");
+            e.HasIndex(i => new { i.OwnerUserId, i.Isin }).IsUnique();
+            e.HasOne<User>().WithMany().HasForeignKey(i => i.OwnerUserId).OnDelete(DeleteBehavior.Cascade);
             e.Property(i => i.Isin).HasMaxLength(12);
             e.Property(i => i.Symbol).HasMaxLength(32);
             e.Property(i => i.Name).HasMaxLength(200);

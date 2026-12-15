@@ -232,6 +232,8 @@ const da = {
       title: 'Forbind en app',
       asks: (name: string) => `${name} vil gerne læse dine data i FireCalc`,
       returnsTo: (host: string) => `Når du har svaret, sendes du tilbage til ${host}.`,
+      unknown: (host: string) =>
+        `Vi kender ikke denne app. Navnet ovenfor har appen selv valgt, så tjek at du stoler på ${host}, før du tillader adgang til din økonomi.`,
       canRead: 'Appen kan se:',
       items: [
         'Din formue, dine konti og saldi',
@@ -1328,6 +1330,8 @@ const en: Translations = {
       title: 'Connect an app',
       asks: (name: string) => `${name} would like to read your FireCalc data`,
       returnsTo: (host: string) => `Once you answer, you are sent back to ${host}.`,
+      unknown: (host: string) =>
+        `We don't know this app. It chose the name above itself, so make sure you trust ${host} before you give it access to your finances.`,
       canRead: 'The app can see:',
       items: [
         'Your net worth, accounts and balances',

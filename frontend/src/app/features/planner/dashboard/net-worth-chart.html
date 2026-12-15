@@ -123,8 +123,9 @@
           }
         </div>
         <div class="tooltip__row tooltip__row--total">
-          <span>{{ t.dashboard.total }}</span
-          ><strong>{{ h.point.total | money: false : currency() }}</strong>
+          <span>{{ t.dashboard.total }}</span><strong>{{
+            h.point.total | money: false : currency()
+          }}</strong>
         </div>
         @for (type of legendTypes(); track type) {
           <div class="tooltip__row">

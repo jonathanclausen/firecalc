@@ -4,6 +4,8 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FireCalc.Api.Tests;
 
@@ -243,10 +245,8 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var body = await res.Content.ReadFromJsonAsync<JsonElement>();
         var newAccess = body.GetProperty("access_token").GetString()!;
 
-        // The old pair is retired.
+        // The old access token is retired.
         Assert.Equal(HttpStatusCode.Unauthorized, (await McpAsync(access, "tools/list")).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest,
-            (await TokenAsync(("grant_type", "refresh_token"), ("refresh_token", refresh), ("client_id", clientId))).StatusCode);
         await ResultAsync(await McpAsync(newAccess, "tools/list"));
 
         var connections = await user.GetFromJsonAsync<JsonElement>("/api/oauth/connections");
@@ -259,6 +259,54 @@ public class McpTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         Assert.Equal(HttpStatusCode.NoContent, (await user.DeleteAsync($"/api/oauth/connections/{connection.GetProperty("id").GetString()}")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await McpAsync(newAccess, "tools/list")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Using_an_old_refresh_token_again_ends_the_connection()
+    {
+        var user = factory.CreateClientForNewUser();
+        var (_, refresh, clientId) = await ConnectAsync(user);
+        var res = await TokenAsync(("grant_type", "refresh_token"), ("refresh_token", refresh), ("client_id", clientId));
+        var newAccess = (await res.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("access_token").GetString()!;
+        await ResultAsync(await McpAsync(newAccess, "tools/list"));
+
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await TokenAsync(("grant_type", "refresh_token"), ("refresh_token", refresh), ("client_id", clientId))).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await McpAsync(newAccess, "tools/list")).StatusCode);
+        Assert.Empty((await user.GetFromJsonAsync<JsonElement>("/api/oauth/connections")).EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Approval_page_warns_about_apps_it_does_not_know()
+    {
+        var user = factory.CreateClientForNewUser();
+        var claude = await RegisterAsync();
+        var known = await user.GetFromJsonAsync<JsonElement>($"/api/oauth/client?clientId={claude}&redirectUri={Uri.EscapeDataString(Redirect)}");
+        Assert.True(known.GetProperty("known").GetBoolean());
+
+        const string phishing = "https://claude.ai.evil.example/cb";
+        var other = await RegisterAsync(phishing);
+        var unknown = await user.GetFromJsonAsync<JsonElement>($"/api/oauth/client?clientId={other}&redirectUri={Uri.EscapeDataString(phishing)}");
+        Assert.False(unknown.GetProperty("known").GetBoolean());
+        Assert.Equal("claude.ai.evil.example", unknown.GetProperty("redirectHost").GetString());
+    }
+
+    [Fact]
+    public async Task Taking_someone_off_the_allow_list_ends_their_mcp_access()
+    {
+        var user = factory.CreateClientForNewUser();
+        var (access, _, _) = await ConnectAsync(user);
+        await ResultAsync(await McpAsync(access, "tools/list"));
+
+        // Sign-up is closed in tests, so an address that isn't on the allow-list stands for one taken off it.
+        var me = await user.GetFromJsonAsync<JsonElement>("/api/me");
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FireCalc.Api.Data.FireCalcDbContext>();
+            await db.Users.Where(u => u.Email == me.GetProperty("email").GetString())
+                .ExecuteUpdateAsync(s => s.SetProperty(u => u.Email, "removed@example.com"));
+        }
+        Assert.Equal(HttpStatusCode.Unauthorized, (await McpAsync(access, "tools/list")).StatusCode);
     }
 
     [Fact]

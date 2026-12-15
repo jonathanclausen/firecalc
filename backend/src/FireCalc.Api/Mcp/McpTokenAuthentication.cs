@@ -1,3 +1,4 @@
+using FireCalc.Api.Auth;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using FireCalc.Api.Data;
@@ -12,7 +13,7 @@ namespace FireCalc.Api.Mcp;
 /// the FireCalc user id (<c>uid</c>), so a tool can only ever reach that user's data. A missing or expired
 /// token answers 401 with the address of the resource metadata, which is how an MCP client finds where to log in.
 /// </summary>
-public sealed class McpTokenHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder, FireCalcDbContext db)
+public sealed class McpTokenHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder, FireCalcDbContext db, AuthOptions auth)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     public const string SchemeName = "McpToken";
@@ -31,8 +32,14 @@ public sealed class McpTokenHandler(IOptionsMonitor<AuthenticationSchemeOptions>
 
         var hash = OAuthTokens.Hash(token);
         var now = DateTimeOffset.UtcNow;
-        var grant = await db.OAuthGrants.AsNoTracking().SingleOrDefaultAsync(g => g.AccessTokenHash == hash, Context.RequestAborted);
-        if (grant is null || grant.AccessExpiresAt <= now) return AuthenticateResult.Fail("The access token is unknown or expired.");
+        var found = await db.OAuthGrants.AsNoTracking()
+            .Where(g => g.AccessTokenHash == hash)
+            .Join(db.Users, g => g.UserId, u => u.Id, (g, u) => new { Grant = g, u.Email })
+            .SingleOrDefaultAsync(Context.RequestAborted);
+        if (found is null || found.Grant.AccessExpiresAt <= now) return AuthenticateResult.Fail("The access token is unknown or expired.");
+        // The same rule as signing in to the app: someone taken off the allow-list loses connected apps too.
+        if (!auth.MayUse(found.Email)) return AuthenticateResult.Fail("This account no longer has access.");
+        var grant = found.Grant;
 
         if (grant.LastUsedAt is null || grant.LastUsedAt < now - LastUsedPrecision)
             await db.OAuthGrants.Where(g => g.Id == grant.Id)

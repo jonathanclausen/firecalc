@@ -128,7 +128,7 @@ jobs:
           gcloud run deploy "firecalc-web$SUFFIX" \
             --image="$WEB_IMAGE" \
             --region="$REGION" \
-            --service-account="firecalc-web@$PROJECT_ID.iam.gserviceaccount.com" \
+            --service-account="firecalc-web$SUFFIX@$PROJECT_ID.iam.gserviceaccount.com" \
             --allow-unauthenticated \
             --set-env-vars="^;^API_URL=$API_URL;API_AUDIENCE=$API_URL;FIREBASE_API_KEY=$FIREBASE_API_KEY;FIREBASE_PROJECT_ID=$PROJECT_ID;NG_ALLOWED_HOSTS=$WEB_HOSTS" \
             --min-instances=0 --max-instances=2 \

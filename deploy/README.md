@@ -15,7 +15,7 @@ browser ──▶ firecalc-web (public, Angular SSR) ──/api──▶ firecal
 ```
 
 - **firecalc-web** is the only public service. It renders pages and forwards `/api` to the API, adding a Google-signed token for its own identity in `X-Serverless-Authorization`, so the user's Firebase token still travels in `Authorization`.
-- **firecalc-api** refuses any caller that isn't the web service, then checks the user's Firebase token (and, while sign-up is closed, the email allow-list). It applies database migrations on start-up, so a branch with a new migration changes only the dev database until it reaches `main`.
+- **firecalc-api** refuses any caller that isn't its own web service (production and preview web run as separate identities, `firecalc-web` and `firecalc-web-preview`, each allowed to call only its own API), then checks the user's Firebase token (and, while sign-up is closed, the email allow-list). It applies database migrations on start-up, so a branch with a new migration changes only the dev database until it reaches `main`.
 - Both scale to zero when idle, so the first request after a quiet spell takes a few seconds while Cloud Run and Neon wake up.
 - GitHub signs in to Google Cloud with Workload Identity Federation, so no service account key exists anywhere. Only workflows running on `main` can use the production deploy account; branches get a separate account that can only change the preview services, and the preview API can only read the dev database secret.
 
@@ -34,7 +34,7 @@ Expected to stay at 0 kr for personal use: Cloud Run's free tier (2 million requ
    bash deploy/setup-gcp.sh <project-id>
    ```
 
-   It enables the needed APIs and creates the image registry, the service accounts with only the roles they need, the two database secrets (it asks for each connection string without echoing it and converts it), placeholder preview services and the GitHub sign-in. It can be re-run safely. At the end it prints the values for the next steps.
+   It enables the needed APIs and creates the image registry, the service accounts with only the roles they need, the two database secrets (it asks for each connection string without echoing it and converts it), placeholder services and the GitHub sign-in. It can be re-run safely. At the end it prints the values for the next steps.
 
 3. **GitHub.** In the repository's *Settings > Secrets and variables > Actions*, add the variables `GCP_PROJECT_ID` and `GCP_WIF_PROVIDER` (and `GCP_REGION` if you picked another region), and the secret `ALLOWED_EMAILS` with your Google address (and optionally `ADMIN_EMAILS` for who sees the admin page; without it the allowed addresses are admins). Under *Issues > Labels*, add a label named `preview`. The deploy workflow skips itself until `GCP_PROJECT_ID` is set.
 
@@ -112,6 +112,7 @@ To get an email when it gets slow, open the dashboard's p95 chart, choose *Creat
 
 - Preview a branch: add the `preview` label to its pull request, or run *Actions > Deploy > Run workflow* and pick the branch.
 - Fresh dev data: in Neon, open the `dev` branch and choose *Reset from parent* to copy production's current data over it.
+- A project set up before December 2026 runs the preview web service as the production web identity, which may call every service. Re-run the setup script once: it adds `firecalc-web-preview`, lets each web identity call only its own API and takes the old project-wide permission back. Preview deploys fail until it has run; production is unaffected.
 - Change a database password: `gcloud secrets delete firecalc-db` (or `firecalc-db-preview`), re-run the setup script and paste the new connection string, then re-run the Deploy workflow.
 - Logs: *Cloud Run > service > Logs*.
 - Roll back: *Cloud Run > service > Revisions*, send traffic to an earlier revision.

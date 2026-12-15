@@ -492,6 +492,8 @@ export interface AppConnection {
 export interface OAuthClientInfo {
   name: string;
   redirectHost: string;
+  /** False when the return address isn't a known app such as Claude, so the page warns. */
+  known: boolean;
 }
 
 /** The authorization request's query, passed on from the approval page. */

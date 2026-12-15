@@ -55,8 +55,15 @@ public static class PortfolioEndpoints
             catch (JsonException) { return Results.Problem("The account mapping isn't valid.", statusCode: StatusCodes.Status400BadRequest); }
         }
 
+        // Read no more than the limit allows, whatever the sender claims.
         using var buffer = new MemoryStream();
-        await request.Body.CopyToAsync(buffer, ct);
+        var chunk = new byte[81920];
+        int read;
+        while ((read = await request.Body.ReadAsync(chunk, ct)) > 0)
+        {
+            buffer.Write(chunk, 0, read);
+            if (buffer.Length > MaxImportBytes) break;
+        }
         if (buffer.Length == 0) return Results.Problem("Choose a file to import.", statusCode: StatusCodes.Status400BadRequest);
         if (buffer.Length > MaxImportBytes) return Results.Problem("The file is too large.", statusCode: StatusCodes.Status413PayloadTooLarge);
 
@@ -152,7 +159,7 @@ public static class PortfolioEndpoints
 
             var v = Validate(req);
             if (!v.IsValid) return v.Problem();
-            var instrument = await ResolveInstrumentAsync(req.Instrument, db, ct);
+            var instrument = await ResolveInstrumentAsync(req.Instrument, user.Id, db, ct);
             if (instrument is IResult error) return error;
 
             var tx = new PortfolioTransaction { AccountId = accountId };
@@ -171,7 +178,7 @@ public static class PortfolioEndpoints
 
             var v = Validate(req);
             if (!v.IsValid) return v.Problem();
-            var instrument = await ResolveInstrumentAsync(req.Instrument, db, ct);
+            var instrument = await ResolveInstrumentAsync(req.Instrument, user.Id, db, ct);
             if (instrument is IResult error) return error;
 
             Apply(tx, req, instrument as Instrument);
@@ -225,7 +232,7 @@ public static class PortfolioEndpoints
                 .Check(req.AveragePrice is null or > 0, "averagePrice", "The price must be above 0.")
                 .Check(req.Date is null || req.Date <= DateOnly.FromDateTime(DateTime.UtcNow), "date", "The purchase date cannot be in the future.");
             if (!v.IsValid) return v.Problem();
-            var resolved = await ResolveInstrumentAsync(req.Instrument, db, ct);
+            var resolved = await ResolveInstrumentAsync(req.Instrument, user.Id, db, ct);
             if (resolved is IResult error) return error;
             if (resolved is not Instrument instrument) return new Validation().Check(false, "instrument", "Choose a share or fund.").Problem();
 
@@ -338,29 +345,42 @@ public static class PortfolioEndpoints
                 t.Date, t.Type == TransactionType.Buy ? "buy" : "sell", t.Quantity, t.Price, Math.Abs(t.Amount), t.Name)).ToList());
         });
 
+        // Lets the user fix which price symbol (or name) a security uses when the automatic match is wrong. A shared
+        // security is never changed for everyone: the person gets an own copy, and the answer carries its new id.
         api.MapPut("/instruments/{id:guid}", async (Guid id, UpdateInstrumentRequest req, ClaimsPrincipal principal, FireCalcDbContext db, PriceService prices, CancellationToken ct) =>
         {
             var user = await db.GetOrCreateUserAsync(principal, ct);
             var used = await db.Transactions.AnyAsync(t => t.InstrumentId == id && db.Accounts.Any(a => a.Id == t.AccountId && a.UserId == user.Id), ct);
-            var instrument = used ? await db.Instruments.FindAsync([id], ct) : null;
+            var instrument = used ? await db.Instruments.Visible(user.Id).FirstOrDefaultAsync(i => i.Id == id, ct) : null;
             if (instrument is null) return Results.NotFound();
 
             var symbol = string.IsNullOrWhiteSpace(req.Symbol) ? null : req.Symbol.Trim().ToUpperInvariant();
             var v = new Validation()
                 .Check(symbol is null || symbol.Length <= 32, "symbol", "Symbol must be at most 32 characters.")
-                .Check(req.Name is null || req.Name.Trim().Length is > 0 and <= 200, "name", "Name must be 1 to 200 characters.");
+                .Check(req.Name is null || InstrumentAccess.CleanName(req.Name, "").Length > 0, "name", "Name must be 1 to 200 characters.")
+                .Check(req.Name is null || req.Name.Trim().Length <= InstrumentAccess.MaxNameLength, "name", "Name must be 1 to 200 characters.");
             if (!v.IsValid) return v.Problem();
+            var name = req.Name is null ? instrument.Name : InstrumentAccess.CleanName(req.Name, instrument.Name);
+
+            if (instrument.OwnerUserId is null)
+            {
+                if (symbol == instrument.Symbol && name == instrument.Name) return Results.Ok(ToInstrumentDto(instrument));
+                instrument = await InstrumentAccess.CopyForUserAsync(db, instrument, user.Id, symbol, name, ct);
+                return Results.Ok(ToInstrumentDto(instrument));
+            }
 
             if (symbol != instrument.Symbol)
             {
                 await prices.ResetPricesAsync(instrument, ct);
                 instrument.Symbol = symbol;
             }
-            if (req.Name is not null) instrument.Name = req.Name.Trim();
+            instrument.Name = name;
             await db.SaveChangesAsync(ct);
-            return Results.Ok(new InstrumentDto(instrument.Id, instrument.Name, instrument.Isin, instrument.Symbol, instrument.Currency));
+            return Results.Ok(ToInstrumentDto(instrument));
         });
     }
+
+    private static InstrumentDto ToInstrumentDto(Instrument i) => new(i.Id, i.Name, i.Isin, i.Symbol, i.Currency);
 
     private static IQueryable<PortfolioTransaction> OwnedTransaction(FireCalcDbContext db, Guid userId) =>
         db.Transactions.Where(t => db.Accounts.Any(a => a.Id == t.AccountId && a.UserId == userId));
@@ -457,11 +477,12 @@ public static class PortfolioEndpoints
         return cost;
     }
 
-    private static async Task<object?> ResolveInstrumentAsync(InstrumentRef? r, FireCalcDbContext db, CancellationToken ct)
+    private static async Task<object?> ResolveInstrumentAsync(InstrumentRef? r, Guid userId, FireCalcDbContext db, CancellationToken ct)
     {
         if (r is null) return null;
+        var visible = db.Instruments.Visible(userId);
         if (r.Id is { } id)
-            return await db.Instruments.FindAsync([id], ct) ?? (object)Results.ValidationProblem(new Dictionary<string, string[]> { ["instrument"] = ["Unknown instrument."] });
+            return await visible.FirstOrDefaultAsync(i => i.Id == id, ct) ?? (object)Results.ValidationProblem(new Dictionary<string, string[]> { ["instrument"] = ["Unknown instrument."] });
 
         var isin = string.IsNullOrWhiteSpace(r.Isin) ? null : r.Isin.Trim().ToUpperInvariant();
         var symbol = string.IsNullOrWhiteSpace(r.Symbol) ? null : r.Symbol.Trim().ToUpperInvariant();
@@ -470,14 +491,20 @@ public static class PortfolioEndpoints
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["instrument"] = ["Invalid ISIN or symbol."] });
 
         var instrument = isin is not null
-            ? await db.Instruments.FirstOrDefaultAsync(i => i.Isin == isin, ct)
-            : await db.Instruments.FirstOrDefaultAsync(i => i.Symbol == symbol, ct);
+            ? await visible.FirstOrDefaultAsync(i => i.Isin == isin, ct)
+            : await visible.FirstOrDefaultAsync(i => i.Symbol == symbol, ct);
         if (instrument is null)
         {
-            instrument = new Instrument { Isin = isin, Symbol = symbol, Name = Truncate(r.Name?.Trim() is { Length: > 0 } n ? n : (symbol ?? isin)!, 200) };
+            // A new security is the person's own: its name and symbol come from them, so nobody else sees them.
+            instrument = new Instrument
+            {
+                OwnerUserId = userId, Isin = isin, Symbol = symbol,
+                Name = InstrumentAccess.CleanName(r.Name, (symbol ?? isin)!),
+            };
             db.Instruments.Add(instrument);
         }
-        instrument.Symbol ??= symbol;
+        // Only an own security takes a symbol from the person; a shared one gets its symbol from the price lookup.
+        if (instrument.OwnerUserId == userId) instrument.Symbol ??= symbol;
         return instrument;
     }
 
@@ -499,5 +526,4 @@ public static class PortfolioEndpoints
         t.Id, t.AccountId, t.Date, t.Type, t.InstrumentId, t.Instrument?.Name, t.Instrument?.Isin, t.Instrument?.Symbol,
         t.Quantity, t.Price, t.Amount, t.Note, t.Source);
 
-    private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max];
 }

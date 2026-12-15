@@ -11,6 +11,9 @@
   } @else if (client.value(); as app) {
     <h2>{{ c.asks(app.name) }}</h2>
     <p class="muted">{{ c.returnsTo(app.redirectHost) }}</p>
+    @if (!app.known) {
+      <p class="alert" role="alert">{{ c.unknown(app.redirectHost) }}</p>
+    }
 
     <p class="label">{{ c.canRead }}</p>
     <ul class="scopes">

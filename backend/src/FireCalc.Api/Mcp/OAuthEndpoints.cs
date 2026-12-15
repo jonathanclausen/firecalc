@@ -17,7 +17,18 @@ namespace FireCalc.Api.Mcp;
 /// </summary>
 public static class OAuthEndpoints
 {
-    public const string RateLimitPolicy = "oauth";
+    public const string RegisterRateLimit = "oauth-register";
+    public const string TokenRateLimit = "oauth-token";
+    /// <summary>Registrations nobody went on to use are removed after this.</summary>
+    public static readonly TimeSpan UnusedClientLifetime = TimeSpan.FromDays(1);
+    /// <summary>At most this many unused registrations at a time, so open registration can't fill the database.</summary>
+    public const int MaxUnusedClients = 500;
+
+    /// <summary>
+    /// Apps people are expected to connect. Any other return address gets a warning on the approval page,
+    /// because an app picks its own name and anyone can register one.
+    /// </summary>
+    private static readonly string[] KnownRedirectHosts = ["claude.ai", "claude.com"];
     private const int MaxRedirectUris = 5;
     private const int MaxRedirectUriLength = 500;
 
@@ -42,7 +53,7 @@ public static class OAuthEndpoints
         [property: JsonPropertyName("scope")] string Scope);
 
     /// <summary>What the approval page shows: the app's own name and where it will send the person back to.</summary>
-    public record ClientInfo(string Name, string RedirectHost);
+    public record ClientInfo(string Name, string RedirectHost, bool Known);
 
     /// <summary>The query of the authorization request, passed on by the approval page.</summary>
     public record AuthorizeRequest(
@@ -93,12 +104,16 @@ public static class OAuthEndpoints
             if (uris.Count is 0 or > MaxRedirectUris || !uris.All(IsAllowedRedirect))
                 return Error("invalid_redirect_uri", "redirect_uris must be 1 to 5 https (or http on localhost) addresses.");
 
-            // Registrations nobody went on to use are cleared after a while, so open registration can't pile up.
-            var stale = DateTimeOffset.UtcNow.AddDays(-30);
+            // Registrations nobody went on to use are cleared after a day, so open registration can't pile up.
+            var stale = DateTimeOffset.UtcNow - UnusedClientLifetime;
             await db.OAuthClients
                 .Where(c => c.CreatedAt < stale && !db.OAuthGrants.Any(g => g.ClientId == c.Id))
                 .ExecuteDeleteAsync(ct);
             await db.OAuthCodes.Where(c => c.ExpiresAt < DateTimeOffset.UtcNow).ExecuteDeleteAsync(ct);
+            if (await db.OAuthClients.CountAsync(c => !db.OAuthGrants.Any(g => g.ClientId == c.Id), ct) >= MaxUnusedClients)
+                return Results.Json(
+                    new Dictionary<string, string> { ["error"] = "temporarily_unavailable", ["error_description"] = "Too many new apps right now. Try again later." },
+                    statusCode: StatusCodes.Status503ServiceUnavailable);
 
             var name = string.IsNullOrWhiteSpace(req.ClientName) ? "MCP client" : req.ClientName.Trim();
             var client = new OAuthClient
@@ -113,7 +128,7 @@ public static class OAuthEndpoints
                 new RegisterResponse(client.Id, client.CreatedAt.ToUnixTimeSeconds(), client.Name, client.RedirectUris,
                     "none", ["authorization_code", "refresh_token"], ["code"]),
                 statusCode: StatusCodes.Status201Created);
-        }).RequireRateLimiting(RateLimitPolicy);
+        }).RequireRateLimiting(RegisterRateLimit);
 
         app.MapPost("/oauth/token", async (HttpContext http, FireCalcDbContext db, CancellationToken ct) =>
         {
@@ -157,8 +172,16 @@ public static class OAuthEndpoints
                 {
                     var hash = OAuthTokens.Hash(form["refresh_token"].ToString());
                     var grant = await db.OAuthGrants.SingleOrDefaultAsync(g => g.RefreshTokenHash == hash, ct);
-                    if (grant is null || grant.RefreshExpiresAt <= now || grant.ClientId != clientId)
+                    if (grant is null)
+                    {
+                        // An already used refresh token means it was copied: end the connection for everyone holding it.
+                        if (await db.OAuthGrants.Where(g => g.PreviousRefreshTokenHash == hash).ExecuteDeleteAsync(ct) > 0)
+                            return Error("invalid_grant", "The refresh token was already used, so the connection has been ended.");
                         return Error("invalid_grant", "The refresh token is unknown, expired or for another client.");
+                    }
+                    if (grant.RefreshExpiresAt <= now || grant.ClientId != clientId)
+                        return Error("invalid_grant", "The refresh token is unknown, expired or for another client.");
+                    grant.PreviousRefreshTokenHash = grant.RefreshTokenHash;
                     // Each refresh hands out a new refresh token and retires the old one.
                     var tokens = Issue(grant, now);
                     await db.SaveChangesAsync(ct);
@@ -167,7 +190,7 @@ public static class OAuthEndpoints
                 default:
                     return Error("unsupported_grant_type", "Use authorization_code or refresh_token.");
             }
-        }).DisableAntiforgery().RequireRateLimiting(RateLimitPolicy);
+        }).DisableAntiforgery().RequireRateLimiting(TokenRateLimit);
 
         // The approval page, signed in with Firebase like the rest of the app.
         var oauth = api.MapGroup("/oauth");
@@ -177,7 +200,7 @@ public static class OAuthEndpoints
             var client = await FindClientAsync(db, clientId, redirectUri, ct);
             return client is null
                 ? Results.Problem("The app or its return address is not registered.", statusCode: StatusCodes.Status400BadRequest)
-                : Results.Ok(new ClientInfo(client.Name, new Uri(redirectUri!).Host));
+                : Results.Ok(new ClientInfo(client.Name, new Uri(redirectUri!).Host, IsKnownRedirect(redirectUri!)));
         });
 
         oauth.MapPost("/authorize", async (AuthorizeRequest req, ClaimsPrincipal principal, FireCalcDbContext db, CancellationToken ct) =>
@@ -249,6 +272,12 @@ public static class OAuthEndpoints
         var client = await db.OAuthClients.AsNoTracking().SingleOrDefaultAsync(c => c.Id == clientId, ct);
         return client is not null && client.RedirectUris.Contains(redirectUri) ? client : null;
     }
+
+    /// <summary>A return address on a known app's own domain, or back to this machine (a desktop app).</summary>
+    public static bool IsKnownRedirect(string uri) =>
+        Uri.TryCreate(uri, UriKind.Absolute, out var u)
+        && (u.IsLoopback || (u.Scheme == Uri.UriSchemeHttps && KnownRedirectHosts.Any(h =>
+            u.Host.Equals(h, StringComparison.OrdinalIgnoreCase) || u.Host.EndsWith("." + h, StringComparison.OrdinalIgnoreCase))));
 
     /// <summary>https anywhere, or plain http back to this machine for desktop apps. No fragments.</summary>
     public static bool IsAllowedRedirect(string uri) =>
