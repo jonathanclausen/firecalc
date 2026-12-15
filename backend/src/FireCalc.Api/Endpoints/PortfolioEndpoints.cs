@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Security.Claims;
 using FireCalc.Api.Auth;
 using FireCalc.Api.Data;
@@ -20,6 +21,9 @@ public static class PortfolioEndpoints
     public record SaveTransactionRequest(DateOnly? Date, TransactionType? Type, InstrumentRef? Instrument, decimal? Quantity, decimal? Price, decimal? Amount, string? Note);
 
     public record InstrumentDto(Guid Id, string Name, string? Isin, string? Symbol, string? Currency);
+    public record PricePointDto(DateOnly Date, decimal Close);
+    /// <summary>A buy or sell of one security, for the dots on its chart. Price is per share in its own currency; Amount in the user's.</summary>
+    public record TradeDto(DateOnly Date, string Type, decimal Quantity, decimal? Price, decimal Amount, string AccountName);
     public record QuoteDto(string Symbol, string Currency, decimal Price, DateOnly Date);
     public record UpdateInstrumentRequest(string? Symbol, string? Name);
 
@@ -27,10 +31,59 @@ public static class PortfolioEndpoints
     public record SetHoldingRequest(InstrumentRef? Instrument, decimal? Quantity, decimal? Amount, decimal? UnitPrice, DateOnly? Date, decimal? AveragePrice);
     public record SetHoldingResult(decimal Quantity, decimal Change, decimal Amount);
 
-    public record ImportPreviewRow(int Line, DateOnly Date, TransactionType Type, string RawType, string? Name, decimal Quantity, decimal Amount);
+    public record ImportPreviewRow(int Line, DateOnly Date, TransactionType Type, string RawType, string? Name, decimal Quantity, decimal Amount, string? BrokerAccount);
     public record ImportResultDto(
         bool Committed, int Rows, int New, int Duplicates,
-        List<ImportIssue> Skipped, List<string> OtherTypes, List<ImportPreviewRow> Preview);
+        List<ImportIssue> Skipped, List<string> OtherTypes, List<ImportPreviewRow> Preview,
+        /// <summary>Rows found in another of the user's accounts and moved to the one their broker account belongs to.</summary>
+        int Moved, List<ImportTarget> Accounts);
+
+    private static async Task<IResult> ImportAsync(
+        User user, Account? account, string broker, bool commit, string? mappingJson, HttpRequest request,
+        FireCalcDbContext db, TransactionImport import, CancellationToken ct)
+    {
+        broker = broker.ToLowerInvariant();
+        if (broker is not ("nordnet" or "saxo")) return Results.NotFound();
+
+        List<ImportMapping>? mapping = null;
+        if (!string.IsNullOrWhiteSpace(mappingJson))
+        {
+            try { mapping = JsonSerializer.Deserialize<List<ImportMapping>>(mappingJson, MappingJson); }
+            catch (JsonException) { return Results.Problem("The account mapping isn't valid.", statusCode: StatusCodes.Status400BadRequest); }
+        }
+
+        using var buffer = new MemoryStream();
+        await request.Body.CopyToAsync(buffer, ct);
+        if (buffer.Length == 0) return Results.Problem("Choose a file to import.", statusCode: StatusCodes.Status400BadRequest);
+        if (buffer.Length > MaxImportBytes) return Results.Problem("The file is too large.", statusCode: StatusCodes.Status413PayloadTooLarge);
+
+        // Saxo's export is an .xlsx; Nordnet's is a CSV.
+        var parsed = broker == "saxo" ? SaxoXlsx.Parse(buffer.ToArray()) : NordnetCsv.Parse(buffer.ToArray(), user.Currency);
+        if (parsed.Error is not null) return Results.Problem(parsed.Error, statusCode: StatusCodes.Status400BadRequest);
+
+        ImportOutcome outcome;
+        try { outcome = await import.RunAsync(user, account, broker, parsed.Rows, mapping, commit, ct); }
+        catch (ImportMappingException e) { return Results.Problem(e.Message, statusCode: StatusCodes.Status400BadRequest); }
+        var fresh = outcome.Fresh;
+
+        return Results.Ok(new ImportResultDto(
+            commit,
+            parsed.Rows.Count,
+            fresh.Count,
+            parsed.Rows.Count - fresh.Count - outcome.Moved,
+            parsed.Skipped,
+            fresh.Where(r => r.Type == TransactionType.Other).Select(r => r.RawType).Distinct().ToList(),
+            fresh.OrderByDescending(r => r.Date).Take(20)
+                .Select(r => new ImportPreviewRow(r.Line, r.Date, r.Type, r.RawType, r.Name, r.Quantity, r.Amount, r.BrokerAccount))
+                .ToList(),
+            outcome.Moved,
+            outcome.Targets));
+    }
+
+    private static readonly JsonSerializerOptions MappingJson = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+    };
 
     private const int MaxImportBytes = 10 * 1024 * 1024;
 
@@ -119,77 +172,22 @@ public static class PortfolioEndpoints
 
         // The browser sends the file as the raw request body. Without ?commit=true nothing is saved,
         // and the response is a preview of what would be imported.
-        api.MapPost("/accounts/{accountId:guid}/import/{broker}", async (Guid accountId, string broker, bool? commit, HttpRequest request, ClaimsPrincipal principal, FireCalcDbContext db, CancellationToken ct) =>
+        api.MapPost("/accounts/{accountId:guid}/import/{broker}", async (Guid accountId, string broker, bool? commit, string? mapping, HttpRequest request, ClaimsPrincipal principal, FireCalcDbContext db, TransactionImport import, CancellationToken ct) =>
         {
-            broker = broker.ToLowerInvariant();
-            if (broker is not ("nordnet" or "saxo")) return Results.NotFound();
             var user = await db.GetOrCreateUserAsync(principal, ct);
             var account = await db.Accounts.SingleOrDefaultAsync(a => a.Id == accountId && a.UserId == user.Id, ct);
             if (account is null) return Results.NotFound();
             if (account.Type != AccountType.Investment) return NotInvestment();
+            return await ImportAsync(user, account, broker, commit == true, mapping, request, db, import, ct);
+        });
 
-            using var buffer = new MemoryStream();
-            await request.Body.CopyToAsync(buffer, ct);
-            if (buffer.Length == 0) return Results.Problem("Choose a file to import.", statusCode: StatusCodes.Status400BadRequest);
-            if (buffer.Length > MaxImportBytes) return Results.Problem("The file is too large.", statusCode: StatusCodes.Status413PayloadTooLarge);
-
-            // Saxo's export is an .xlsx; Nordnet's is a CSV.
-            var parsed = broker == "saxo" ? SaxoXlsx.Parse(buffer.ToArray()) : NordnetCsv.Parse(buffer.ToArray(), user.Currency);
-            if (parsed.Error is not null) return Results.Problem(parsed.Error, statusCode: StatusCodes.Status400BadRequest);
-
-            var ids = parsed.Rows.Select(r => r.ExternalId).ToList();
-            var existing = (await db.Transactions
-                    .Where(t => t.AccountId == accountId && t.Source == broker && ids.Contains(t.ExternalId!))
-                    .Select(t => t.ExternalId!)
-                    .ToListAsync(ct))
-                .ToHashSet();
-            var fresh = parsed.Rows.Where(r => !existing.Contains(r.ExternalId)).DistinctBy(r => r.ExternalId).ToList();
-
-            if (commit == true && fresh.Count > 0)
-            {
-                var isins = fresh.Select(r => r.Isin).OfType<string>().Distinct().ToList();
-                var instruments = await db.Instruments.Where(i => isins.Contains(i.Isin!)).ToDictionaryAsync(i => i.Isin!, ct);
-                foreach (var row in fresh.Where(r => r.Isin is not null))
-                {
-                    if (!instruments.TryGetValue(row.Isin!, out var instrument))
-                    {
-                        instrument = new Instrument { Isin = row.Isin, Name = Truncate(row.Name ?? row.Isin!, 200) };
-                        instruments[row.Isin!] = instrument;
-                        db.Instruments.Add(instrument);
-                    }
-                    instrument.Symbol ??= row.Symbol;
-                    // Older transactions may need price history that isn't stored yet.
-                    instrument.PricesCheckedAt = null;
-                }
-
-                db.Transactions.AddRange(fresh.Select(r => new PortfolioTransaction
-                {
-                    AccountId = accountId,
-                    Instrument = r.Isin is null ? null : instruments[r.Isin],
-                    Date = r.Date,
-                    Type = r.Type,
-                    Quantity = r.Quantity,
-                    Price = r.Price,
-                    Amount = r.Amount,
-                    Note = r.Type == TransactionType.Other ? Truncate(r.RawType, 500) : null,
-                    Source = broker,
-                    ExternalId = Truncate(r.ExternalId, 64),
-                    // Keeps the file's order for rows on the same day (Nordnet lists newest first).
-                    CreatedAt = DateTimeOffset.UtcNow.AddTicks(-r.Line),
-                }));
-                await db.SaveChangesAsync(ct);
-            }
-
-            return Results.Ok(new ImportResultDto(
-                commit == true,
-                parsed.Rows.Count,
-                fresh.Count,
-                parsed.Rows.Count - fresh.Count,
-                parsed.Skipped,
-                fresh.Where(r => r.Type == TransactionType.Other).Select(r => r.RawType).Distinct().ToList(),
-                fresh.OrderByDescending(r => r.Date).Take(20)
-                    .Select(r => new ImportPreviewRow(r.Line, r.Date, r.Type, r.RawType, r.Name, r.Quantity, r.Amount))
-                    .ToList()));
+        // The same without picking an account first: the file says where rows go, and ?mapping= (JSON, a list of
+        // ImportMapping) carries the person's choices for broker accounts seen for the first time. Missing
+        // accounts are created.
+        api.MapPost("/import/{broker}", async (string broker, bool? commit, string? mapping, HttpRequest request, ClaimsPrincipal principal, FireCalcDbContext db, TransactionImport import, CancellationToken ct) =>
+        {
+            var user = await db.GetOrCreateUserAsync(principal, ct);
+            return await ImportAsync(user, null, broker, commit == true, mapping, request, db, import, ct);
         });
 
         // The phone-friendly way to keep a portfolio current: say how many shares you now own. The change is
@@ -284,6 +282,45 @@ public static class PortfolioEndpoints
         });
 
         // Lets the user fix which price symbol an instrument uses when the automatic match is wrong.
+        // Daily closes of a security the user holds or held, in its own currency, for its chart.
+        api.MapGet("/instruments/{id:guid}/prices", async (Guid id, DateOnly? from, DateOnly? to, ClaimsPrincipal principal, FireCalcDbContext db, CancellationToken ct) =>
+        {
+            var user = await db.GetOrCreateUserAsync(principal, ct);
+            var used = await db.Transactions.AnyAsync(t => t.InstrumentId == id && db.Accounts.Any(a => a.Id == t.AccountId && a.UserId == user.Id), ct);
+            if (!used) return Results.NotFound();
+            var end = to ?? DateOnly.FromDateTime(DateTime.UtcNow);
+            var start = from ?? end.AddYears(-1);
+            var closes = await db.InstrumentPrices.AsNoTracking()
+                .Where(p => p.InstrumentId == id && p.Date >= start && p.Date <= end)
+                .OrderBy(p => p.Date)
+                .Select(p => new PricePointDto(p.Date, p.Close))
+                .ToListAsync(ct);
+            // Long periods are thinned to about 300 points, always keeping the last.
+            var step = Math.Max(1, (int)Math.Ceiling(closes.Count / 300.0));
+            var kept = closes.Where((_, i) => i % step == 0).ToList();
+            if (closes.Count > 0 && kept[^1] != closes[^1]) kept.Add(closes[^1]);
+            return Results.Ok(kept);
+        });
+
+        // The user's buys and sells of a security in a period, across all their accounts, oldest first.
+        api.MapGet("/instruments/{id:guid}/trades", async (Guid id, DateOnly? from, DateOnly? to, ClaimsPrincipal principal, FireCalcDbContext db, CancellationToken ct) =>
+        {
+            var user = await db.GetOrCreateUserAsync(principal, ct);
+            var end = to ?? DateOnly.FromDateTime(DateTime.UtcNow);
+            var start = from ?? end.AddYears(-1);
+            var trades = await (
+                from t in db.Transactions.AsNoTracking()
+                join a in db.Accounts on t.AccountId equals a.Id
+                where a.UserId == user.Id && t.InstrumentId == id
+                    && (t.Type == TransactionType.Buy || t.Type == TransactionType.Sell)
+                    && t.Date >= start && t.Date <= end
+                orderby t.Date, t.CreatedAt
+                select new { t.Date, t.Type, t.Quantity, t.Price, t.Amount, a.Name }
+            ).ToListAsync(ct);
+            return Results.Ok(trades.Select(t => new TradeDto(
+                t.Date, t.Type == TransactionType.Buy ? "buy" : "sell", t.Quantity, t.Price, Math.Abs(t.Amount), t.Name)).ToList());
+        });
+
         api.MapPut("/instruments/{id:guid}", async (Guid id, UpdateInstrumentRequest req, ClaimsPrincipal principal, FireCalcDbContext db, PriceService prices, CancellationToken ct) =>
         {
             var user = await db.GetOrCreateUserAsync(principal, ct);

@@ -43,6 +43,94 @@ export interface Account {
   /** Latest balance entered by hand, and its date. For a loan: what is owed. */
   balance: number | null;
   balanceDate: string | null;
+  /** How an investment account is taxed. */
+  taxType: AccountTaxType;
+  /** The broker's id for the account (Saxo's "Konto ID") once an import has linked it. */
+  brokerAccountId?: string | null;
+}
+
+/** Frie midler, aktiesparekonto, or pension (left out of the tax page). */
+export type AccountTaxType = 'normal' | 'stockSavings' | 'pension';
+
+/** Shares (sold: realisation), funds on SKAT's list (lager, aktieindkomst), other funds (lager, kapitalindkomst). */
+export type TaxCategory = 'realized' | 'positiveList' | 'capitalIncome';
+
+export interface TaxLine {
+  instrumentId: string;
+  name: string;
+  isin: string | null;
+  symbol: string | null;
+  category: TaxCategory;
+  /** The user's own choice, SKAT's list, or a guess from the name and kind. */
+  categorySource: 'choice' | 'list' | 'guess';
+  onPositiveList: boolean;
+  /** What it adds to the year's income: gain on sales or the year's change, plus dividends. */
+  amount: number;
+  realized: number;
+  dividends: number;
+  soldQuantity: number;
+  lastSale: string | null;
+  quantity: number;
+  startValue: number | null;
+  endValue: number | null;
+  priceMissing: boolean;
+}
+
+export interface TaxResult {
+  year: number;
+  asOf: string;
+  yearComplete: boolean;
+  /** False when the year's limits aren't known yet and the latest ones were used. */
+  rulesKnown: boolean;
+  totalTax: number;
+  withheldDividendTax: number;
+  shareIncome: {
+    realized: number;
+    lager: number;
+    dividends: number;
+    total: number;
+    carriedLossUsed: number;
+    taxable: number;
+    lossToCarry: number;
+    limit: number;
+    limitLeft: number;
+    tax: number;
+  };
+  capitalIncome: { total: number; ratePct: number; tax: number };
+  stockSavings: {
+    return: number;
+    taxBeforeCarry: number;
+    carriedTaxUsed: number;
+    tax: number;
+    negativeTaxToCarry: number;
+    depositCap: number;
+    accounts: {
+      accountId: string;
+      name: string;
+      startValue: number;
+      endValue: number;
+      netDepositsInYear: number;
+      return: number;
+      totalNetDeposits: number;
+      priceMissing: boolean;
+    }[];
+  };
+  lines: TaxLine[];
+}
+
+export interface TaxSettings {
+  married: boolean;
+  carriedLoss: number;
+  stockSavingsCarriedTax: number;
+  capitalIncomeRatePct: number;
+}
+
+export interface TaxReport {
+  currency: string;
+  result: TaxResult;
+  settings: TaxSettings;
+  positiveList: { fetchedAt: string | null; source: string | null; listYear: number | null };
+  accounts: { id: string; name: string; taxType: AccountTaxType; archived: boolean }[];
 }
 
 export interface AccountBalance {
@@ -272,6 +360,24 @@ export interface SecurityPeriod {
   gain: number;
   /** Value at the start plus what went in, the base for a percentage. */
   invested: number;
+  /** Dividends paid in the period, after withholding tax. */
+  dividends: number;
+}
+
+/** A daily close in the security's own currency. */
+export interface PricePoint {
+  date: string;
+  close: number;
+}
+
+/** A buy or sell of one security; price is per share in its own currency, amount in the user's. */
+export interface Trade {
+  date: string;
+  type: 'buy' | 'sell';
+  quantity: number;
+  price: number | null;
+  amount: number;
+  accountName: string;
 }
 
 export interface AccountPeriod {
@@ -331,11 +437,34 @@ export interface SymbolMatch {
   type: string | null;
 }
 
+/** Where a broker account seen for the first time goes: an existing account, or a new one (accountId null). */
+export interface ImportMapping {
+  brokerAccount: string | null;
+  accountId: string | null;
+  name: string | null;
+  taxType: AccountTaxType | null;
+}
+
 export interface ImportResult {
   committed: boolean;
   rows: number;
   new: number;
   duplicates: number;
+  /** Rows found in another account and moved to the one their broker account belongs to. */
+  moved: number;
+  /** Where each broker account in the file goes (Saxo exports can hold the ASK and the depot). */
+  accounts: {
+    brokerAccount: string | null;
+    accountId: string | null;
+    accountName: string;
+    isNew: boolean;
+    taxType: AccountTaxType;
+    new: number;
+    moved: number;
+    duplicates: number;
+    /** Not seen before: the person can say where it goes. */
+    firstTime: boolean;
+  }[];
   skipped: { line: number; reason: string }[];
   otherTypes: string[];
   preview: {
@@ -346,6 +475,8 @@ export interface ImportResult {
     name: string | null;
     quantity: number;
     amount: number;
+    /** The broker account the row belongs to (Saxo's Konto ID), when the file says. */
+    brokerAccount: string | null;
   }[];
 }
 
@@ -392,7 +523,10 @@ export class PlannerApi {
     return firstValueFrom(this.http.post<Account>('/api/accounts', body));
   }
 
-  updateAccount(id: string, body: { name: string; type: AccountType; archived: boolean }) {
+  updateAccount(
+    id: string,
+    body: { name: string; type: AccountType; archived: boolean; taxType?: AccountTaxType },
+  ) {
     return firstValueFrom(this.http.put<Account>(`/api/accounts/${id}`, body));
   }
 
@@ -526,14 +660,17 @@ export class PlannerApi {
     );
   }
 
-  /** Sends a Nordnet export as-is. Without commit the server only answers what it would import. */
-  /** Imports a broker export; Saxo's is an .xlsx (a zip, starting "PK"), Nordnet's a CSV. */
-  importTransactions(accountId: string, file: ArrayBuffer, commit: boolean) {
+  /**
+   * Imports a broker export; Saxo's is an .xlsx (a zip, starting "PK"), Nordnet's a CSV. Without commit the
+   * server only answers what it would import. The mapping says where broker accounts seen for the first time go;
+   * accounts that don't exist yet are created.
+   */
+  importTransactions(file: ArrayBuffer, commit: boolean, mapping: ImportMapping[] = []) {
     const head = new Uint8Array(file.slice(0, 2));
     const broker = head[0] === 0x50 && head[1] === 0x4b ? 'saxo' : 'nordnet';
     return firstValueFrom(
-      this.http.post<ImportResult>(`/api/accounts/${accountId}/import/${broker}`, file, {
-        params: { commit },
+      this.http.post<ImportResult>(`/api/import/${broker}`, file, {
+        params: mapping.length ? { commit, mapping: JSON.stringify(mapping) } : { commit },
         headers: { 'Content-Type': 'application/octet-stream' },
       }),
     );
@@ -547,6 +684,17 @@ export class PlannerApi {
 
   updateInstrument(id: string, body: { symbol: string | null }) {
     return firstValueFrom(this.http.put<unknown>(`/api/instruments/${id}`, body));
+  }
+
+  saveTaxSettings(year: number, body: Partial<TaxSettings>) {
+    return firstValueFrom(this.http.put<TaxSettings>(`/api/tax/${year}/settings`, body));
+  }
+
+  /** Null goes back to the automatic guess. */
+  setTaxCategory(instrumentId: string, category: TaxCategory | null) {
+    return firstValueFrom(
+      this.http.put<void>(`/api/tax/instruments/${instrumentId}`, { category }),
+    );
   }
 }
 

@@ -114,6 +114,9 @@ public sealed class PriceService(FireCalcDbContext db, IMarketData market, Price
         var pick = (home is null ? null : matches.FirstOrDefault(m => m.Symbol.EndsWith(home, StringComparison.OrdinalIgnoreCase)))
             ?? matches.FirstOrDefault();
         if (pick is null) log.LogInformation("No price symbol found for {Isin}", instrument.Isin);
+        // Kept to tell funds from shares on the tax page. Only this instrument's own fields are set, so it is
+        // safe while other instruments are looked up side by side.
+        if (pick?.Type is { Length: > 0 and <= 20 } type) instrument.QuoteType = type;
         return pick?.Symbol;
     }
 

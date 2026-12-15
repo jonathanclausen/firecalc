@@ -25,6 +25,13 @@ export interface LineSeries {
   dashed?: boolean;
 }
 
+/** A dot on the first line at a date, e.g. a buy or sell; its text shows in the tooltip there. */
+export interface ChartMark {
+  date: string;
+  kind: 'buy' | 'sell';
+  text: string;
+}
+
 /** Lines over a daily time axis with a crosshair; values share one y-axis. */
 @Component({
   selector: 'app-line-chart',
@@ -42,6 +49,8 @@ export class LineChart {
   readonly fitData = input(false);
   /** Show the legend above the plot (when there is more than one line). */
   readonly legend = input(true);
+  /** Dots on the first line, drawn at the nearest point to each date in the chart. */
+  readonly marks = input<ChartMark[]>([]);
   /** Labels a point on the x-axis (short) and in the tooltip; defaults to its date. */
   readonly xLabel = input<((index: number, short: boolean) => string) | null>(null);
 
@@ -144,6 +153,45 @@ export class LineChart {
     })),
   );
 
+  /** Marks grouped by the point they sit on; marks outside the dates shown are left out. */
+  protected readonly markPoints = computed(() => {
+    const ts = this.times();
+    const values = this.series()[0]?.values ?? [];
+    if (!ts.length || !values.length) return [];
+    const byIndex = new Map<number, ChartMark[]>();
+    for (const mark of this.marks()) {
+      const t = Date.parse(mark.date);
+      // Trades a day or more outside the plotted dates don't belong on this chart.
+      if (t < ts[0] - DAY || t > ts[ts.length - 1] + DAY) continue;
+      const i = this.nearest(t);
+      byIndex.set(i, [...(byIndex.get(i) ?? []), mark]);
+    }
+    return [...byIndex].map(([index, marks]) => ({
+      index,
+      marks,
+      // A day with both buys and sells gets a dot of each, side by side.
+      kinds: [...new Set(marks.map((m) => m.kind))],
+    }));
+  });
+
+  protected readonly hoveredMarks = computed(() => {
+    const i = this.hovered();
+    return i === null ? [] : (this.markPoints().find((p) => p.index === i)?.marks ?? []);
+  });
+
+  /** The index of the point closest to a time; dates are sorted, so a binary search finds it. */
+  private nearest(t: number) {
+    const ts = this.times();
+    let lo = 0;
+    let hi = ts.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (ts[mid] < t) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo > 0 && Math.abs(ts[lo - 1] - t) <= Math.abs(ts[lo] - t) ? lo - 1 : lo;
+  }
+
   protected readonly hovered = computed(() => {
     const i = this.hoverIndex();
     return i === null || i >= this.dates().length ? null : i;
@@ -163,16 +211,7 @@ export class LineChart {
     const px = (event.clientX - rect.left) * (this.width() / rect.width);
     const [min, max] = this.domain();
     const t = min + ((px - PAD.left) / this.innerWidth()) * (max - min);
-    // Dates are sorted, so a binary search finds the nearest point.
-    const ts = this.times();
-    let lo = 0;
-    let hi = ts.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (ts[mid] < t) lo = mid + 1;
-      else hi = mid;
-    }
-    const best = lo > 0 && Math.abs(ts[lo - 1] - t) < Math.abs(ts[lo] - t) ? lo - 1 : lo;
+    const best = this.nearest(t);
     this.hoverIndex.set(best);
   }
 

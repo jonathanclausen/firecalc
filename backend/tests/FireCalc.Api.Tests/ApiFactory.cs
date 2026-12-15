@@ -36,6 +36,9 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>Stands in for Yahoo and Frankfurter so tests never call the internet.</summary>
     public FakeMarketData MarketData { get; } = new();
 
+    /// <summary>Stands in for SKAT's positive list download.</summary>
+    public FakePositiveList PositiveList { get; } = new();
+
     public ApiFactory()
     {
         var server = Environment.GetEnvironmentVariable("FIRECALC_TEST_POSTGRES")
@@ -57,6 +60,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<IMarketData>(MarketData);
+            services.AddSingleton<FireCalc.Api.Tax.IPositiveListSource>(PositiveList);
             services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, o =>
             {
                 o.ConfigurationManager = null;

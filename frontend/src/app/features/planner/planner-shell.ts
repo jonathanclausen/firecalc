@@ -45,6 +45,8 @@ export class PlannerShell {
     { path: '/planner/home', label: 'home', icon: 'home', exact: false },
     { path: '/planner/future', label: 'future', icon: 'future', exact: false },
   ];
+  /** The tax page opens on the current year. */
+  protected readonly taxYear = new Date().getFullYear();
   protected readonly initial = computed(() =>
     (this.auth.user()?.name || this.auth.user()?.email || '?').charAt(0).toUpperCase(),
   );

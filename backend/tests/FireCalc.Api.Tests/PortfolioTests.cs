@@ -32,9 +32,9 @@ public class PortfolioTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Row("100", "2026-02-01", "INDBETALING", "", "", "NA", "NA", "10.000"),
         "");
 
-    private static async Task<string> CreateAccount(HttpClient client, string name = "Nordnet", string type = "investment")
+    private static async Task<string> CreateAccount(HttpClient client, string name = "Nordnet", string type = "investment", string? taxType = null)
     {
-        var res = await client.PostAsJsonAsync("/api/accounts", new { name, type });
+        var res = await client.PostAsJsonAsync("/api/accounts", new { name, type, taxType });
         return (await res.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()!;
     }
 
@@ -434,22 +434,29 @@ public class PortfolioTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(7800m, later.GetProperty("costBasis").GetDecimal()); // 5,700 + 5 × 420
     }
     // The shape of Saxo's export: one sheet, shared strings, dates as Excel serial numbers.
-    private static byte[] SaxoXlsx(params object[][] rows)
+    private static byte[] SaxoXlsx(params object[][] rows) =>
+        SaxoWorkbook(("Transaktioner", ["Kunde-id", "Handelsdato", "Valørdato", "Type", "Instrument", "Instrumentets ISIN", "Instrumentvaluta", "Børsbeskrivelse", "Instrumentsymbol", "Begivenhed", "Beløb", "Ordre-ID", "Omregningssats"], rows));
+
+    private static byte[] SaxoWorkbook(params (string Name, string[] Header, object[][] Rows)[] sheets)
     {
-        string[] header = ["Kunde-id", "Handelsdato", "Valørdato", "Type", "Instrument", "Instrumentets ISIN", "Instrumentvaluta", "Børsbeskrivelse", "Instrumentsymbol", "Begivenhed", "Beløb", "Ordre-ID", "Omregningssats"];
         var strings = new List<string>();
+        static string Ref(int col, int row) => (col < 26 ? $"{(char)('A' + col)}" : $"{(char)('A' + col / 26 - 1)}{(char)('A' + col % 26)}") + row;
         string Cell(object v, int col, int row)
         {
-            var r = $"{(char)('A' + col)}{row}";
+            var r = Ref(col, row);
             if (v is DateOnly d) return $"<x:c r=\"{r}\"><x:v>{d.ToDateTime(TimeOnly.MinValue).ToOADate()}</x:v></x:c>";
             if (v is decimal or int) return $"<x:c r=\"{r}\"><x:v>{Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture)}</x:v></x:c>";
+            if (v is null) return "";
             strings.Add((string)v);
             return $"<x:c r=\"{r}\" t=\"s\"><x:v>{strings.Count - 1}</x:v></x:c>";
         }
-        var sheetRows = new[] { header.Cast<object>().ToArray() }.Concat(rows)
-            .Select((cells, i) => $"<x:row r=\"{i + 1}\">{string.Concat(cells.Select((c, col) => Cell(c, col, i + 1)))}</x:row>");
         const string ns = "xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"";
-        var sheet = $"<x:worksheet {ns}><x:sheetData>{string.Concat(sheetRows)}</x:sheetData></x:worksheet>";
+        var sheetXml = sheets.Select(sh =>
+        {
+            var sheetRows = new[] { sh.Header.Cast<object>().ToArray() }.Concat(sh.Rows)
+                .Select((cells, i) => $"<x:row r=\"{i + 1}\">{string.Concat(cells.Select((c, col) => Cell(c, col, i + 1)))}</x:row>");
+            return $"<x:worksheet {ns}><x:sheetData>{string.Concat(sheetRows)}</x:sheetData></x:worksheet>";
+        }).ToList();
         var shared = $"<x:sst {ns}>{string.Concat(strings.Select(t => $"<x:si><x:t>{System.Security.SecurityElement.Escape(t)}</x:t></x:si>"))}</x:sst>";
         using var stream = new MemoryStream();
         using (var zip = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode.Create))
@@ -459,12 +466,102 @@ public class PortfolioTests(ApiFactory factory) : IClassFixture<ApiFactory>
                 using var w = new StreamWriter(zip.CreateEntry(path).Open());
                 w.Write(xml);
             }
-            Add("xl/workbook.xml", $"<x:workbook {ns}><x:sheets><x:sheet name=\"Transaktioner\" sheetId=\"1\" r:id=\"rId2\" /></x:sheets></x:workbook>");
-            Add("xl/_rels/workbook.xml.rels", "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId2\" Type=\"worksheet\" Target=\"worksheets/sheet1.xml\" /></Relationships>");
-            Add("xl/worksheets/sheet1.xml", sheet);
+            Add("xl/workbook.xml", $"<x:workbook {ns}><x:sheets>{string.Concat(sheets.Select((sh, i) => $"<x:sheet name=\"{sh.Name}\" sheetId=\"{i + 1}\" r:id=\"rId{i + 2}\" />"))}</x:sheets></x:workbook>");
+            // The newer export writes absolute targets ("/xl/worksheets/sheet1.xml").
+            Add("xl/_rels/workbook.xml.rels", $"<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">{string.Concat(sheets.Select((_, i) => $"<Relationship Id=\"rId{i + 2}\" Type=\"worksheet\" Target=\"{(i == 0 ? "" : "/xl/")}worksheets/sheet{i + 1}.xml\" />"))}</Relationships>");
+            for (var i = 0; i < sheetXml.Count; i++) Add($"xl/worksheets/sheet{i + 1}.xml", sheetXml[i]);
             Add("xl/sharedStrings.xml", shared);
         }
         return stream.ToArray();
+    }
+
+    // Saxo's export since late 2026: "Transaktionstype" and "Bogført beløb", "Type" is the instrument type,
+    // and the order id sits on a separate "Handler" sheet keyed by the trade id.
+    private static readonly string[] NewSaxoHeader =
+        ["Kunde-id", "Handelsdato", "Valørdato", "Konto ID", "Handels-ID", "Transaktionstype", "Begivenhed", "Bogført beløb", "Valuta", "Omregningssats", "Instrument", "Instrumentsymbol", "Instrumentets ISIN", "Instrumentvaluta", "Type"];
+
+    [Fact]
+    public async Task Saxo_export_with_new_column_names_imports_and_matches_older_imports()
+    {
+        var client = NewOwner();
+        var account = await CreateAccount(client, "Saxo ASK", taxType: "stockSavings");
+        const string qdve = "iShares S&P 500 Info Technology Sector UCITS ETF";
+
+        // An earlier import in the old layout: the same purchase, keyed on its order id.
+        var old = SaxoXlsx(["1", new DateOnly(2026, 9, 22), new DateOnly(2026, 9, 24), "Handel", qdve, "IE00B3WJKG14", "EUR", "Xetra", "QDVE:xetr", "Købt 66 @ 46.63 EUR", -23061.96m, "5445589278", 7.49m]);
+        Assert.Equal(1, (await (await client.PostAsync($"/api/accounts/{account}/import/saxo?commit=true", new ByteArrayContent(old))).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("new").GetInt32());
+
+        object[][] rows =
+        [
+            ["1", new DateOnly(2026, 12, 3), new DateOnly(2026, 12, 3), "116642ASK", "5467878961", "Handel", "Købt 41 @ 57.92 ", null!, null!, 1, "Xtrackers NASDAQ 100 UCITS ETF", "XNAS:xetr", null!, null!, "Etf"],
+            ["1", new DateOnly(2026, 11, 11), new DateOnly(2026, 11, 13), "116642ASK", "6937908483", "Handel", "Købt 8 @ 172.64 USD", -9341.72m, "DKK", 6.758494m, "NVIDIA Corp.", "NVDA:xnas", "US67066G1040", "USD", "Stock"],
+            ["1", new DateOnly(2026, 9, 22), new DateOnly(2026, 9, 24), "116642ASK", "6874284279", "Handel", "Købt 66 @ 46.63 EUR", -23061.96m, "DKK", 7.494339m, qdve, "QDVE:xetr", "IE00B3WJKG14", "EUR", "Etf"],
+            ["1", new DateOnly(2026, 9, 1), new DateOnly(2026, 9, 1), "116642ASK", "", "Corporate action", "Kontantudbytte", 11.22m, "DKK", 6.6m, "NVIDIA Corp.", "NVDA:xnas", "US67066G1040", "USD", "Stock"],
+            ["1", new DateOnly(2026, 2, 16), new DateOnly(2026, 2, 16), "116642ASK", "", "Kontantbeløb", "Kildeskat, ASK-konto", -2005.95m, "DKK", 1, "", "", "", "DKK", "Cash"],
+            ["1", new DateOnly(2026, 1, 2), new DateOnly(2026, 1, 2), "116642ASK", "7842297472", "Kontantoverførsel", "Indbetaling", 40000m, "DKK", 1, "", "", "", "DKK", "Cash"],
+        ];
+        var file = SaxoWorkbook(
+            ("Transaktioner", NewSaxoHeader, rows),
+            ("Handler", ["Konto ID", "Handels-ID", "Begivenhed", "Ordre-ID", "Antal", "Pris"],
+            [
+                ["116642ASK", "6937908483", "Købt 8 @ 172.64 USD", "5460989033", 8, 172.64m],
+                ["116642ASK", "6874284279", "Købt 66 @ 46.63 EUR", "5445589278", 66, 46.625m],
+            ]));
+
+        var res = await client.PostAsync($"/api/accounts/{account}/import/saxo?commit=true", new ByteArrayContent(file));
+        Assert.Equal(System.Net.HttpStatusCode.OK, res.StatusCode);
+        var result = await res.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(4, result.GetProperty("new").GetInt32()); // the QDVE purchase was already imported
+        Assert.Contains("not settled", result.GetProperty("skipped")[0].GetProperty("reason").GetString());
+
+        var again = await client.PostAsync($"/api/accounts/{account}/import/saxo?commit=true", new ByteArrayContent(file));
+        Assert.Equal(0, (await again.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("new").GetInt32());
+
+        // The plain export is the same sheet without "Handler", so trades have no order id but must still match.
+        var plain = SaxoWorkbook(("Transaktioner", NewSaxoHeader, rows));
+        var plainResult = await (await client.PostAsync($"/api/accounts/{account}/import/saxo?commit=true", new ByteArrayContent(plain))).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(0, plainResult.GetProperty("new").GetInt32());
+
+        var acc = (await client.GetFromJsonAsync<JsonElement>("/api/portfolio")).GetProperty("accounts")[0];
+        Assert.Equal(40000 - 9341.72m - 23061.96m + 11.22m - 2005.95m, acc.GetProperty("cash").GetDecimal());
+        var positions = acc.GetProperty("positions").EnumerateArray().ToList();
+        Assert.Equal(66m, positions.Single(p => p.GetProperty("isin").GetString() == "IE00B3WJKG14").GetProperty("quantity").GetDecimal());
+        var nvda = positions.Single(p => p.GetProperty("isin").GetString() == "US67066G1040");
+        Assert.Equal(8m, nvda.GetProperty("quantity").GetDecimal());
+        Assert.Equal("NVDA", nvda.GetProperty("symbol").GetString());
+    }
+
+    [Fact]
+    public async Task Plain_Saxo_export_imports_trades_keyed_on_trade_id()
+    {
+        var client = NewOwner();
+        var account = await CreateAccount(client, "Saxo ASK", taxType: "stockSavings");
+        var file = SaxoWorkbook(("Transaktioner", NewSaxoHeader,
+        [
+            ["1", new DateOnly(2026, 11, 11), new DateOnly(2026, 11, 13), "116642ASK", "6937908483", "Handel", "Købt 8 @ 172.64 USD", -9341.72m, "DKK", 6.758494m, "NVIDIA Corp.", "NVDA:xnas", "US67066G1040", "USD", "Stock"],
+            ["1", new DateOnly(2026, 11, 11), new DateOnly(2026, 11, 13), "116642ASK", "6937908484", "Handel", "Købt 2 @ 172.64 USD", -2335.43m, "DKK", 6.758494m, "NVIDIA Corp.", "NVDA:xnas", "US67066G1040", "USD", "Stock"],
+        ]));
+        var result = await (await client.PostAsync($"/api/accounts/{account}/import/saxo?commit=true", new ByteArrayContent(file))).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(2, result.GetProperty("new").GetInt32());
+        var acc = (await client.GetFromJsonAsync<JsonElement>("/api/portfolio")).GetProperty("accounts")[0];
+        Assert.Equal(10m, acc.GetProperty("positions")[0].GetProperty("quantity").GetDecimal());
+    }
+
+    [Fact]
+    public async Task Equal_Saxo_trades_on_one_day_both_import_across_files()
+    {
+        var client = NewOwner();
+        var account = await CreateAccount(client, "Saxo ASK", taxType: "stockSavings");
+        object[] Buy(string tradeId) => ["1", new DateOnly(2026, 11, 11), new DateOnly(2026, 11, 13), "116642ASK", tradeId, "Handel", "Købt 8 @ 172.64 USD", -9341.72m, "DKK", 6.758494m, "NVIDIA Corp.", "NVDA:xnas", "US67066G1040", "USD", "Stock"];
+        async Task<int> Import(params object[][] rows) =>
+            (await (await client.PostAsync($"/api/accounts/{account}/import/saxo?commit=true", new ByteArrayContent(SaxoWorkbook(("Transaktioner", NewSaxoHeader, rows))))).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("new").GetInt32();
+
+        Assert.Equal(1, await Import(Buy("6937908483")));
+        // A later export covering the same day also has a second, identical purchase.
+        Assert.Equal(1, await Import(Buy("6937908483"), Buy("6937908999")));
+        Assert.Equal(0, await Import(Buy("6937908483"), Buy("6937908999")));
+        var acc = (await client.GetFromJsonAsync<JsonElement>("/api/portfolio")).GetProperty("accounts")[0];
+        Assert.Equal(16m, acc.GetProperty("positions")[0].GetProperty("quantity").GetDecimal());
     }
 
     [Fact]
@@ -594,6 +691,7 @@ public class PortfolioTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         // Nordnet PER: 1,000 → 1,500 plus 30 dividend.
         Assert.Equal(530m, Row(a, "PER.CO").GetProperty("gain").GetDecimal());
+        Assert.Equal(30m, Row(a, "PER.CO").GetProperty("dividends").GetDecimal());
         Assert.Equal(1000m, Row(a, "PER.CO").GetProperty("invested").GetDecimal());
         // Saxo PER: 500 at the start, 600 bought, worth 1,500 at the end.
         Assert.Equal(400m, Row(b, "PER.CO").GetProperty("gain").GetDecimal());
@@ -613,5 +711,123 @@ public class PortfolioTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(combined, accounts.Sum(x => x.GetProperty("gain").GetDecimal()));
         Assert.Equal(1030m, combined);
         Assert.Contains(accounts, x => x.GetProperty("name").GetString() == "Saxo");
+
+        // The security's own price chart.
+        var perId = rows.First(r => r.GetProperty("symbol").GetString() == "PER.CO").GetProperty("instrumentId").GetString();
+        var prices = await client.GetFromJsonAsync<JsonElement>($"/api/instruments/{perId}/prices?from={d0:yyyy-MM-dd}&to={d0.AddDays(4):yyyy-MM-dd}");
+        Assert.Equal([100m, 120m, 150m], prices.EnumerateArray().Select(x => x.GetProperty("close").GetDecimal()).ToArray());
+
+        // Its buys and sells in the period, from both accounts; the dividend and the earlier buys are left out.
+        var trades = (await client.GetFromJsonAsync<JsonElement>($"/api/instruments/{perId}/trades?from={d0.AddDays(1):yyyy-MM-dd}&to={d0.AddDays(4):yyyy-MM-dd}")).EnumerateArray().ToList();
+        var buy = Assert.Single(trades);
+        Assert.Equal("buy", buy.GetProperty("type").GetString());
+        Assert.Equal(5m, buy.GetProperty("quantity").GetDecimal());
+        Assert.Equal("Saxo", buy.GetProperty("accountName").GetString());
+        var soldId = rows.First(r => r.GetProperty("symbol").GetString() == "SOLD.CO").GetProperty("instrumentId").GetString();
+        var sold = (await client.GetFromJsonAsync<JsonElement>($"/api/instruments/{soldId}/trades?from={d0:yyyy-MM-dd}&to={d0.AddDays(4):yyyy-MM-dd}")).EnumerateArray().ToList();
+        Assert.Equal(["buy", "sell"], sold.Select(x => x.GetProperty("type").GetString()!).ToArray());
+        Assert.Equal(600m, sold[1].GetProperty("amount").GetDecimal());
+        var stranger = NewOwner();
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync($"/api/instruments/{perId}/prices")).StatusCode);
+        Assert.Empty((await stranger.GetFromJsonAsync<JsonElement>($"/api/instruments/{perId}/trades")).EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Saxo_export_with_two_accounts_splits_them_and_moves_earlier_mixed_imports()
+    {
+        var client = NewOwner();
+        var saxo = await CreateAccount(client, "Saxo");
+        object[] Row(string konto, string tradeId, string evt, decimal amount, string name = "", string isin = "", string type = "Handel") =>
+            ["1", new DateOnly(2026, 11, 11), new DateOnly(2026, 11, 13), konto, tradeId, type, evt, amount, "DKK", 1, name, "", isin, "DKK", "Stock"];
+        object[][] rows =
+        [
+            Row("116642", "1001", "Købt 10 @ 100 DKK", -1000m, "Novo Nordisk B", "DK0062498333"),
+            Row("116642ASK", "2001", "Købt 5 @ 200 DKK", -1000m, "Vestas", "DK0061539921"),
+            Row("116642ASK", "2002", "Indbetaling", 5000m, type: "Kontantoverførsel"),
+        ];
+
+        // An earlier import of the ASK rows into the ordinary account (no Konto ID to go by back then).
+        var mixed = SaxoWorkbook(("Transaktioner", NewSaxoHeader.Where(h => h != "Konto ID").ToArray(),
+            rows.Skip(1).Select(r => r.Where((_, i) => i != 3).ToArray()).ToArray()));
+        Assert.Equal(2, (await (await client.PostAsync($"/api/accounts/{saxo}/import/saxo?commit=true", new ByteArrayContent(mixed))).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("new").GetInt32());
+
+        var file = SaxoWorkbook(("Transaktioner", NewSaxoHeader, rows));
+        var preview = await (await client.PostAsync($"/api/accounts/{saxo}/import/saxo", new ByteArrayContent(file))).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(1, preview.GetProperty("new").GetInt32());
+        Assert.Equal(2, preview.GetProperty("moved").GetInt32());
+        var targets = preview.GetProperty("accounts").EnumerateArray().ToList();
+        Assert.Equal(2, targets.Count);
+        var ask = targets.Single(t => t.GetProperty("brokerAccount").GetString() == "116642ASK");
+        Assert.True(ask.GetProperty("isNew").GetBoolean());
+        Assert.Equal("stockSavings", ask.GetProperty("taxType").GetString());
+
+        var result = await (await client.PostAsync($"/api/accounts/{saxo}/import/saxo?commit=true", new ByteArrayContent(file))).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(1, result.GetProperty("new").GetInt32());
+        Assert.Equal(2, result.GetProperty("moved").GetInt32());
+
+        var accounts = await client.GetFromJsonAsync<JsonElement>("/api/accounts");
+        var askAccount = accounts.EnumerateArray().Single(a => a.GetProperty("taxType").GetString() == "stockSavings");
+        Assert.Equal("Saxo aktiesparekonto", askAccount.GetProperty("name").GetString());
+        var portfolio = (await client.GetFromJsonAsync<JsonElement>("/api/portfolio")).GetProperty("accounts").EnumerateArray().ToList();
+        var ordinary = portfolio.Single(a => a.GetProperty("accountId").GetString() == saxo);
+        Assert.Equal("DK0062498333", Assert.Single(ordinary.GetProperty("positions").EnumerateArray()).GetProperty("isin").GetString());
+        var savings = portfolio.Single(a => a.GetProperty("accountId").GetString() != saxo);
+        Assert.Equal(4000m, savings.GetProperty("cash").GetDecimal());
+
+        // Importing again changes nothing, and the ASK rows now go straight to their own account.
+        var again = await (await client.PostAsync($"/api/accounts/{saxo}/import/saxo?commit=true", new ByteArrayContent(file))).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(0, again.GetProperty("new").GetInt32());
+        Assert.Equal(0, again.GetProperty("moved").GetInt32());
+        Assert.Equal(2, (await client.GetFromJsonAsync<JsonElement>("/api/accounts")).GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Import_without_an_account_creates_them_and_follows_the_mapping()
+    {
+        var client = NewOwner();
+        object[] Row(string konto, string tradeId, string evt, decimal amount, string name = "", string isin = "", string type = "Handel") =>
+            ["1", new DateOnly(2026, 11, 11), new DateOnly(2026, 11, 13), konto, tradeId, type, evt, amount, "DKK", 1, name, "", isin, "DKK", "Stock"];
+        var file = SaxoWorkbook(("Transaktioner", NewSaxoHeader,
+        [
+            Row("116642", "1001", "Købt 10 @ 100 DKK", -1000m, "Novo Nordisk B", "DK0062498333"),
+            Row("116642ASK", "2001", "Købt 5 @ 200 DKK", -1000m, "Vestas", "DK0061539921"),
+            Row("777", "3001", "Indbetaling", 300m, type: "Kontantoverførsel"),
+        ]));
+
+        // With no accounts at all, the preview suggests new ones, all seen for the first time.
+        var preview = await (await client.PostAsync("/api/import/saxo", new ByteArrayContent(file))).Content.ReadFromJsonAsync<JsonElement>();
+        var targets = preview.GetProperty("accounts").EnumerateArray().ToDictionary(t => t.GetProperty("brokerAccount").GetString()!);
+        Assert.All(targets.Values, t => Assert.True(t.GetProperty("firstTime").GetBoolean() && t.GetProperty("isNew").GetBoolean()));
+        Assert.Equal("Saxo", targets["116642"].GetProperty("accountName").GetString());
+        Assert.Equal("Saxo aktiesparekonto", targets["116642ASK"].GetProperty("accountName").GetString());
+        Assert.Equal("Saxo 777", targets["777"].GetProperty("accountName").GetString());
+
+        // The person renames the ASK, sends 777 to an existing savings depot and keeps the rest.
+        var other = await CreateAccount(client, "Børneopsparing");
+        var mapping = JsonSerializer.Serialize(new object[]
+        {
+            new { brokerAccount = "116642ASK", accountId = (string?)null, name = "Min ASK", taxType = "stockSavings" },
+            new { brokerAccount = "777", accountId = other, name = (string?)null, taxType = (string?)null },
+        });
+        var url = $"/api/import/saxo?commit=true&mapping={Uri.EscapeDataString(mapping)}";
+        var result = await (await client.PostAsync(url, new ByteArrayContent(file))).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(3, result.GetProperty("new").GetInt32());
+
+        var accounts = (await client.GetFromJsonAsync<JsonElement>("/api/accounts")).EnumerateArray()
+            .ToDictionary(a => a.GetProperty("name").GetString()!);
+        Assert.Equal(["Børneopsparing", "Min ASK", "Saxo"], accounts.Keys.Order().ToArray());
+        Assert.Equal("stockSavings", accounts["Min ASK"].GetProperty("taxType").GetString());
+
+        // Next time everything is known, so nothing asks again.
+        var again = await (await client.PostAsync("/api/import/saxo", new ByteArrayContent(file))).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(0, again.GetProperty("new").GetInt32());
+        Assert.All(again.GetProperty("accounts").EnumerateArray(), t => Assert.False(t.GetProperty("firstTime").GetBoolean()));
+        Assert.Equal(other, again.GetProperty("accounts").EnumerateArray().Single(t => t.GetProperty("brokerAccount").GetString() == "777").GetProperty("accountId").GetString());
+
+        // Someone else's account can't be a target.
+        var bad = JsonSerializer.Serialize(new[] { new { brokerAccount = (string?)null, accountId = Guid.NewGuid() } });
+        var file2 = SaxoWorkbook(("Transaktioner", NewSaxoHeader.Where(h => h != "Konto ID").ToArray(),
+            [Row("x", "4001", "Indbetaling", 1m, type: "Kontantoverførsel").Where((_, i) => i != 3).ToArray()]));
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync($"/api/import/saxo?mapping={Uri.EscapeDataString(bad)}", new ByteArrayContent(file2))).StatusCode);
     }
 }

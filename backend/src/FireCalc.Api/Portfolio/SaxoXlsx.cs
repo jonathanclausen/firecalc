@@ -1,50 +1,56 @@
 using System.Globalization;
-using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
-using System.Xml.Linq;
 using FireCalc.Api.Data;
 
 namespace FireCalc.Api.Portfolio;
 
 /// <summary>
-/// Reads Saxo's transaction export (an .xlsx with one "Transaktioner" sheet). Trades carry the count and
+/// Reads Saxo's transaction export (an .xlsx whose first sheet is "Transaktioner"). Trades carry the count and
 /// price in the event text ("Købt 66 @ 46.63 EUR"); amounts are already in the account's currency.
-/// Columns are found by header name, in Danish or English.
+/// Columns are found by header name, in Danish or English. Since late 2026 Saxo names the columns
+/// "Transaktionstype" and "Bogført beløb" ("Type" is then the instrument type), drops "Ordre-ID" from the
+/// first sheet and adds a "Handler" sheet that maps each "Handels-ID" to its order id.
 /// </summary>
 public static partial class SaxoXlsx
 {
     private static readonly string[] TradeDateHeaders = ["handelsdato", "trade date"];
     private static readonly string[] ValueDateHeaders = ["valørdato", "value date"];
-    private static readonly string[] TypeHeaders = ["type"];
+    // In priority order: the newer export also has a "Type" column, but that holds the instrument type.
+    private static readonly string[] TypeHeaders = ["transaktionstype", "transaction type", "type"];
     private static readonly string[] NameHeaders = ["instrument"];
     private static readonly string[] IsinHeaders = ["instrumentets isin", "instrument isin", "isin"];
     private static readonly string[] SymbolHeaders = ["instrumentsymbol", "instrument symbol"];
     private static readonly string[] EventHeaders = ["begivenhed", "event"];
-    private static readonly string[] AmountHeaders = ["beløb", "booked amount", "amount"];
+    private static readonly string[] AmountHeaders = ["bogført beløb", "beløb", "booked amount", "amount"];
     private static readonly string[] OrderHeaders = ["ordre-id", "order id"];
+    private static readonly string[] AccountHeaders = ["konto id", "konto-id", "account id"];
+    private static readonly string[] TradeIdHeaders = ["handels-id", "trade id"];
 
     [GeneratedRegex(@"^(?<side>Købt|Solgt|Bought|Sold)\s+(?<qty>-?[\d.,]+)\s*@\s*(?<price>[\d.,]+)", RegexOptions.IgnoreCase)]
     private static partial Regex TradePattern();
 
     public static ImportParseResult Parse(byte[] bytes)
     {
-        List<List<string>> sheet;
+        List<List<List<string>>> sheets;
         try
         {
-            sheet = ReadFirstSheet(bytes);
+            sheets = Xlsx.ReadSheets(bytes).Select(s => s.Rows).ToList();
         }
         catch (Exception e) when (e is InvalidDataException or System.Xml.XmlException or KeyNotFoundException)
         {
             return new([], [], "This doesn't look like a Saxo export: the file is not a readable .xlsx.");
         }
-        if (sheet.Count == 0) return new([], [], "The file is empty.");
+        if (sheets.Count == 0 || sheets[0].Count == 0) return new([], [], "The file is empty.");
+        var sheet = sheets[0];
 
-        var header = sheet[0].Select(h => h.Trim().ToLowerInvariant()).ToList();
-        int Col(string[] names) => header.FindIndex(names.Contains);
+        var header = Header(sheet);
+        int Col(string[] names) => FindColumn(header, names);
         int tradeDate = Col(TradeDateHeaders), valueDate = Col(ValueDateHeaders), type = Col(TypeHeaders), name = Col(NameHeaders),
-            isin = Col(IsinHeaders), symbol = Col(SymbolHeaders), evt = Col(EventHeaders), amount = Col(AmountHeaders), order = Col(OrderHeaders);
+            isin = Col(IsinHeaders), symbol = Col(SymbolHeaders), evt = Col(EventHeaders), amount = Col(AmountHeaders), order = Col(OrderHeaders),
+            tradeId = Col(TradeIdHeaders), brokerAccount = Col(AccountHeaders);
+        var orderIds = OrderIdsByTradeId(sheets.Skip(1));
         if (type < 0 || evt < 0 || amount < 0 || (tradeDate < 0 && valueDate < 0))
             return new([], [], "This doesn't look like a Saxo transaction export: the date, type, event or amount column is missing.");
 
@@ -67,7 +73,10 @@ public static partial class SaxoXlsx
             }
             if (!decimal.TryParse(Get(amount), NumberStyles.Float, CultureInfo.InvariantCulture, out var cash))
             {
-                skipped.Add(new(lineNo, "Missing amount."));
+                // A trade placed but not yet settled is listed without an amount (and often without an ISIN).
+                skipped.Add(new(lineNo, TradePattern().IsMatch(Get(evt))
+                    ? $"\"{Get(evt).Trim()}\" is not settled yet, so it has no amount. Import again once it is."
+                    : "Missing amount."));
                 continue;
             }
 
@@ -104,9 +113,15 @@ public static partial class SaxoXlsx
             }
 
             var orderId = Get(order);
+            var tradeIdValue = Get(tradeId);
+            if (orderId.Length == 0 && tradeIdValue.Length > 0)
+                orderId = orderIds.GetValueOrDefault(tradeIdValue, "");
             string externalId;
             if (trade.Success && orderId.Length > 0 && orderId != "0")
                 externalId = "order:" + orderId;
+            else if (trade.Success && tradeIdValue.Length > 0)
+                // The plain export has no order id; the import also matches trades by content to catch older imports.
+                externalId = "trade:" + tradeIdValue;
             else
             {
                 var key = string.Join('|', date.ToString("O"), rawType, eventText, isinValue, cash.ToString(CultureInfo.InvariantCulture));
@@ -125,7 +140,8 @@ public static partial class SaxoXlsx
                 quantity,
                 price,
                 cash,
-                hasInstrument ? YahooSymbol(Get(symbol)) : null));
+                hasInstrument ? YahooSymbol(Get(symbol)) : null,
+                Get(brokerAccount) is { Length: > 0 } acc ? acc : null));
         }
 
         return new(rows, skipped, null);
@@ -209,54 +225,32 @@ public static partial class SaxoXlsx
         return null;
     }
 
-    /// <summary>Reads the first worksheet's cells as text, filling gaps so columns line up.</summary>
-    private static List<List<string>> ReadFirstSheet(byte[] bytes)
+    private static List<string> Header(List<List<string>> sheet) =>
+        sheet.Count == 0 ? [] : sheet[0].Select(h => h.Trim().ToLowerInvariant()).ToList();
+
+    /// <summary>The first column named by the earliest name in the list that the header has.</summary>
+    private static int FindColumn(List<string> header, string[] names) =>
+        names.Select(n => header.IndexOf(n)).FirstOrDefault(i => i >= 0, -1);
+
+    /// <summary>
+    /// The newer export lists trades on a separate "Handler" sheet with both the trade id and the order id.
+    /// Older imports deduplicated trades on the order id, so it is looked up to keep re-imports from doubling.
+    /// </summary>
+    private static Dictionary<string, string> OrderIdsByTradeId(IEnumerable<List<List<string>>> sheets)
     {
-        using var zip = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
-        XNamespace main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
-        XNamespace rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
-        XNamespace pkg = "http://schemas.openxmlformats.org/package/2006/relationships";
-        XDocument Load(string path) =>
-            XDocument.Load((zip.GetEntry(path) ?? throw new KeyNotFoundException(path)).Open());
-
-        var strings = zip.GetEntry("xl/sharedStrings.xml") is null
-            ? []
-            : Load("xl/sharedStrings.xml").Root!.Elements(main + "si")
-                .Select(si => string.Concat(si.Descendants(main + "t").Select(t => t.Value)))
-                .ToList();
-
-        var firstSheet = Load("xl/workbook.xml").Root!.Element(main + "sheets")!.Elements(main + "sheet").First();
-        var relId = firstSheet.Attribute(rel + "id")!.Value;
-        var target = Load("xl/_rels/workbook.xml.rels").Root!.Elements(pkg + "Relationship")
-            .First(r => r.Attribute("Id")!.Value == relId).Attribute("Target")!.Value;
-        var sheetPath = target.StartsWith('/') ? target.TrimStart('/') : "xl/" + target;
-
-        var result = new List<List<string>>();
-        foreach (var row in Load(sheetPath).Descendants(main + "row"))
+        var map = new Dictionary<string, string>();
+        foreach (var sheet in sheets)
         {
-            var cells = new List<string>();
-            foreach (var c in row.Elements(main + "c"))
+            var header = Header(sheet);
+            int trade = FindColumn(header, TradeIdHeaders), order = FindColumn(header, OrderHeaders);
+            if (trade < 0 || order < 0) continue;
+            foreach (var row in sheet.Skip(1))
             {
-                var column = ColumnIndex(c.Attribute("r")?.Value) ?? cells.Count;
-                while (cells.Count < column) cells.Add("");
-                var value = c.Element(main + "v")?.Value ?? "";
-                cells.Add(c.Attribute("t")?.Value switch
-                {
-                    "s" => strings[int.Parse(value, CultureInfo.InvariantCulture)],
-                    "inlineStr" => string.Concat(c.Descendants(main + "t").Select(t => t.Value)),
-                    _ => value,
-                });
+                if (trade >= row.Count || order >= row.Count) continue;
+                var (t, o) = (row[trade].Trim(), row[order].Trim());
+                if (t.Length > 0 && o.Length > 0) map.TryAdd(t, o);
             }
-            result.Add(cells);
         }
-        return result;
-    }
-
-    private static int? ColumnIndex(string? reference)
-    {
-        if (string.IsNullOrEmpty(reference)) return null;
-        var index = 0;
-        foreach (var ch in reference.TakeWhile(char.IsLetter)) index = index * 26 + (char.ToUpperInvariant(ch) - 'A' + 1);
-        return index - 1;
+        return map;
     }
 }

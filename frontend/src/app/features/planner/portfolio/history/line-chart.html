@@ -66,6 +66,18 @@
           />
         }
       }
+
+      <!-- Buy and sell dots go on top, so the hover marker never hides one. -->
+      @for (p of markPoints(); track p.index) {
+        @for (kind of p.kinds; track kind; let k = $index) {
+          <circle
+            class="trade trade--{{ kind }}"
+            r="4.5"
+            [attr.cx]="xAt(p.index) + (k - (p.kinds.length - 1) / 2) * 7"
+            [attr.cy]="y(series()[0].values[p.index])"
+          />
+        }
+      }
     </svg>
 
     @let hv = hovered();
@@ -95,6 +107,11 @@
               >{{ s.label }}</span
             >
             <strong>{{ format()(s.values[i], false) }}</strong>
+          </div>
+        }
+        @for (m of hoveredMarks(); track $index) {
+          <div class="tooltip__trade">
+            <i class="trade-key trade-key--{{ m.kind }}"></i>{{ m.text }}
           </div>
         }
       </div>

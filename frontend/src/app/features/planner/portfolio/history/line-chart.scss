@@ -204,3 +204,41 @@
     font-weight: 600;
   }
 }
+
+/* Buy and sell dots on the line: filled green for a buy, red for a sell. */
+.trade {
+  stroke: var(--surface-card);
+  stroke-width: 2;
+  pointer-events: none;
+
+  &--buy {
+    fill: var(--positive);
+  }
+  &--sell {
+    fill: var(--danger);
+  }
+}
+
+.tooltip__trade {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+  color: var(--text-primary);
+}
+
+.trade-key {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+
+  &--buy {
+    background: var(--positive);
+  }
+  &--sell {
+    background: var(--danger);
+  }
+}
