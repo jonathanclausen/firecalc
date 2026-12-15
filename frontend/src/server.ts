@@ -12,6 +12,25 @@ const browserDistFolder = join(import.meta.dirname, '../browser');
 const app = express();
 const angularApp = new AngularNodeAppEngine();
 
+app.disable('x-powered-by');
+
+/**
+ * Security headers on every answer. No other site may show these pages in a frame, which keeps the app
+ * approval page (/planner/connect) from being clicked through in a hidden frame. HTTPS is remembered for a
+ * year. Firebase's sign-in popup needs window.opener, so Cross-Origin-Opener-Policy is left alone.
+ */
+app.use((_req, res, next) => {
+  res.set({
+    'Content-Security-Policy': "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+    'X-Frame-Options': 'DENY',
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+  });
+  next();
+});
+
 /** Where the .NET API runs. The browser only talks to this server, which forwards /api. */
 const apiUrl = (process.env['API_URL'] ?? 'http://localhost:5080').replace(/\/$/, '');
 
@@ -82,6 +101,13 @@ const forwardToApi: express.RequestHandler = async (req, res) => {
       typeof proto === 'string' ? proto.split(',')[0] : req.protocol,
     );
     if (req.headers.host) headers.set('x-forwarded-host', req.headers.host);
+    // The API limits OAuth requests per caller. Google's front end adds the address it saw last in
+    // X-Forwarded-For, after anything the caller sent, so the last entry is the one to trust.
+    const forwardedFor = req.headers['x-forwarded-for'];
+    const clientIp =
+      (typeof forwardedFor === 'string' ? forwardedFor.split(',').pop()?.trim() : undefined) ||
+      req.socket.remoteAddress;
+    if (clientIp) headers.set('x-firecalc-client-ip', clientIp);
     const token = await getServiceToken();
     if (token) headers.set('x-serverless-authorization', `Bearer ${token}`);
     const hasBody = !['GET', 'HEAD'].includes(req.method) && Buffer.isBuffer(req.body);
@@ -107,6 +133,12 @@ const forwardToApi: express.RequestHandler = async (req, res) => {
   }
 };
 const rawBody = express.raw({ type: '*/*', limit: '1mb' });
+// Broker exports can be bigger; the API allows 10 MB and checks the file itself.
+const importBody = express.raw({ type: '*/*', limit: '10mb' });
+const isImport = /^\/api\/(accounts\/[^/]+\/)?import\//;
+app.use('/api', (req, res, next) =>
+  isImport.test(req.originalUrl) ? importBody(req, res, next) : next(),
+);
 for (const path of [
   '/api',
   '/mcp',
