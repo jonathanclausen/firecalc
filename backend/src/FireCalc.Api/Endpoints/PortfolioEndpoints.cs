@@ -52,8 +52,15 @@ public static class PortfolioEndpoints
             catch (JsonException) { return Results.Problem("The account mapping isn't valid.", statusCode: StatusCodes.Status400BadRequest); }
         }
 
+        // Read no more than the limit allows, whatever the sender claims.
         using var buffer = new MemoryStream();
-        await request.Body.CopyToAsync(buffer, ct);
+        var chunk = new byte[81920];
+        int read;
+        while ((read = await request.Body.ReadAsync(chunk, ct)) > 0)
+        {
+            buffer.Write(chunk, 0, read);
+            if (buffer.Length > MaxImportBytes) break;
+        }
         if (buffer.Length == 0) return Results.Problem("Choose a file to import.", statusCode: StatusCodes.Status400BadRequest);
         if (buffer.Length > MaxImportBytes) return Results.Problem("The file is too large.", statusCode: StatusCodes.Status413PayloadTooLarge);
 
