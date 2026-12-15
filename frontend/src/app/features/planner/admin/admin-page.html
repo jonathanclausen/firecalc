@@ -11,7 +11,7 @@
 @if (overview.error()) {
   <p class="alert" role="alert">{{ t.error }}</p>
 } @else if (!overview.hasValue()) {
-  <p class="muted">{{ t.loading }}</p>
+  <app-skeleton />
 } @else {
   @let o = overview.value()!;
   <section class="tiles">

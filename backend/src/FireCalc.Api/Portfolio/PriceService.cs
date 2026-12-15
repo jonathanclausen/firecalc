@@ -120,22 +120,56 @@ public sealed class PriceService(FireCalcDbContext db, IMarketData market, Price
         return pick?.Symbol;
     }
 
-    private async Task RefreshFxAsync(string fx, string quote, DateOnly from, DateTimeOffset now, CancellationToken ct)
+    /// <summary>
+    /// True when looking at these instruments now would fetch prices or rates from the source, so the
+    /// app can say it is getting the latest prices while it waits. Reads the database only.
+    /// </summary>
+    public async Task<bool> WouldFetchAsync(IReadOnlyCollection<Guid> instrumentIds, DateOnly from, string currency, CancellationToken ct)
+    {
+        if (instrumentIds.Count == 0) return false;
+        var now = DateTimeOffset.UtcNow;
+        var instruments = await db.Instruments.AsNoTracking()
+            .Where(i => instrumentIds.Contains(i.Id))
+            .Select(i => new { i.PricesCheckedAt, i.Currency })
+            .ToListAsync(ct);
+        if (instruments.Any(i => i.PricesCheckedAt is null || now - i.PricesCheckedAt >= MaxAge)) return true;
+        foreach (var fx in instruments.Select(i => i.Currency).OfType<string>().Where(c => c != currency).Distinct())
+            if ((await FxPlanAsync(fx, currency, from, now, ct)) is not null) return true;
+        return false;
+    }
+
+    /// <summary>Where to fetch rates from, or null when the stored ones will do.</summary>
+    private async Task<(DateOnly FetchFrom, DateOnly? StoredFirst)?> FxPlanAsync(string fx, string quote, DateOnly from, DateTimeOffset now, CancellationToken ct)
     {
         var key = $"{fx}/{quote}";
         // A check only counts if it reached back as far as this one needs. When the source had no rates
         // that far back, it is asked again sooner in case they turn up.
         if (state.FxCheckedAt.TryGetValue(key, out var checkedAt) && checkedAt.From <= from
-            && now - checkedAt.At < (checkedAt.Complete ? MaxAge : TimeSpan.FromMinutes(5))) return;
+            && now - checkedAt.At < (checkedAt.Complete ? MaxAge : TimeSpan.FromMinutes(5))) return null;
 
         var stored = await db.FxRates.Where(r => r.Currency == fx && r.QuoteCurrency == quote)
             .GroupBy(r => 1)
             .Select(g => new { First = g.Min(r => r.Date), Last = g.Max(r => r.Date) })
             .SingleOrDefaultAsync(ct);
         var missingHistory = stored is null || stored.First > from.AddDays(7);
-        var fetchFrom = missingHistory || stored is null ? from : stored.Last.AddDays(-7);
+        // Checks are only remembered while the server runs. After a cold start, rates that already reach
+        // back far enough and include the latest trading day count as a fresh check, so opening the app
+        // doesn't wait on the price source for rates it fetched earlier today.
+        if (!missingHistory && checkedAt == default && stored!.Last >= LatestTradingDay(DateOnly.FromDateTime(now.UtcDateTime)))
+        {
+            state.FxCheckedAt[key] = (now, from, true);
+            return null;
+        }
+        return (missingHistory || stored is null ? from : stored.Last.AddDays(-7), stored?.First);
+    }
+
+    private async Task RefreshFxAsync(string fx, string quote, DateOnly from, DateTimeOffset now, CancellationToken ct)
+    {
+        if (await FxPlanAsync(fx, quote, from, now, ct) is not { } plan) return;
+        var (fetchFrom, storedFirst) = plan;
+        var key = $"{fx}/{quote}";
         var rates = await market.GetFxRatesAsync(fx, quote, fetchFrom, ct);
-        var first = new[] { stored?.First, rates.Count > 0 ? rates.Min(r => r.Date) : null }.Min();
+        var first = new[] { storedFirst, rates.Count > 0 ? rates.Min(r => r.Date) : null }.Min();
         state.FxCheckedAt[key] = (now, from, first is not null && first <= from.AddDays(7));
         if (rates.Count == 0) return;
 
@@ -143,6 +177,14 @@ public sealed class PriceService(FireCalcDbContext db, IMarketData market, Price
         db.FxRates.AddRange(rates.DistinctBy(r => r.Date).Select(r => new FxRate { Currency = fx, QuoteCurrency = quote, Date = r.Date, Rate = r.Close }));
         await db.SaveChangesAsync(ct);
     }
+
+    /// <summary>The last weekday up to <paramref name="day"/>: currencies don't trade at weekends.</summary>
+    private static DateOnly LatestTradingDay(DateOnly day) => day.DayOfWeek switch
+    {
+        DayOfWeek.Saturday => day.AddDays(-1),
+        DayOfWeek.Sunday => day.AddDays(-2),
+        _ => day,
+    };
 }
 
 /// <summary>App-wide refresh bookkeeping: one refresh at a time, and when each rate was last asked for.</summary>

@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { PlannerApi } from '../../core/api/planner-api';
+import { PriceStatus } from '../../core/api/price-status';
 import { Auth } from '../../core/auth/auth';
 import { I18n } from '../../core/i18n/i18n';
 import { BrandMark } from '../../shared/brand-mark';
@@ -38,6 +39,7 @@ type NavLabel = 'overview' | 'portfolio' | 'accounts' | 'home' | 'future';
 export class PlannerShell {
   protected readonly auth = inject(Auth);
   protected readonly i18n = inject(I18n);
+  protected readonly prices = inject(PriceStatus);
   protected readonly nav: { path: string; label: NavLabel; icon: string; exact: boolean }[] = [
     { path: '/planner', label: 'overview', icon: 'overview', exact: true },
     { path: '/planner/portfolio', label: 'portfolio', icon: 'portfolio', exact: false },

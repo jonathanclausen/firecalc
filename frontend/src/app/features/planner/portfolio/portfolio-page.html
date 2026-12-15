@@ -27,7 +27,7 @@
 @if (failed()) {
   <p class="alert" role="alert">{{ t.error }}</p>
 } @else if (loading()) {
-  <p class="muted">{{ t.loading }}</p>
+  <app-skeleton />
 } @else if (!hasInvestmentAccount()) {
   <section class="card empty">
     <h2>{{ p.startTitle }}</h2>

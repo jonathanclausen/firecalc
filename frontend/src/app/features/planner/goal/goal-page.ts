@@ -1,3 +1,4 @@
+import { Skeleton } from '../../../shared/skeleton';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -11,7 +12,7 @@ import { formatDecimal, parseDecimal } from '../../../shared/parse-decimal';
 
 @Component({
   selector: 'app-goal-page',
-  imports: [RouterLink, DecimalInput, HelpTip, MoneyPipe],
+  imports: [Skeleton, RouterLink, DecimalInput, HelpTip, MoneyPipe],
   templateUrl: './goal-page.html',
 })
 export class GoalPage {

@@ -1,3 +1,4 @@
+import { Skeleton } from '../../../shared/skeleton';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -23,7 +24,7 @@ import { formatDecimal, parseDecimal } from '../../../shared/parse-decimal';
 /** One investment account's transactions, with a form to add or edit one (/planner/portfolio/:accountId). */
 @Component({
   selector: 'app-transactions-page',
-  imports: [RouterLink, InstrumentPicker, DecimalInput],
+  imports: [Skeleton, RouterLink, InstrumentPicker, DecimalInput],
   templateUrl: './transactions-page.html',
   styleUrl: './transactions-page.scss',
 })

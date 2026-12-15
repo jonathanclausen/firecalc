@@ -1,3 +1,4 @@
+import { Skeleton } from '../../../shared/skeleton';
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
@@ -28,6 +29,7 @@ import { formatDecimal, parseDecimal } from '../../../shared/parse-decimal';
 @Component({
   selector: 'app-portfolio-page',
   imports: [
+    Skeleton,
     RouterLink,
     MoneyPipe,
     InstrumentPicker,

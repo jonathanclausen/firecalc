@@ -62,7 +62,7 @@
       [ariaLabel]="chart() === 'value' ? h.valueTitle : h.returnTitle"
     />
   } @else {
-    <p class="muted empty">{{ i18n.t().planner.loading }}</p>
+    <app-skeleton kind="chart" />
   }
 </div>
 

@@ -5,6 +5,8 @@ using System.Text;
 using System.Text.Json;
 using FireCalc.Api.Data;
 using FireCalc.Api.Portfolio;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FireCalc.Api.Tests;
 
@@ -217,6 +219,78 @@ public class PortfolioTests(ApiFactory factory) : IClassFixture<ApiFactory>
         await client.GetFromJsonAsync<JsonElement>("/api/portfolio/history");
         await client.GetFromJsonAsync<JsonElement>("/api/dashboard");
         Assert.Equal(before, factory.MarketData.PriceRequests);
+    }
+
+    private async Task SetPricesCheckedAt(string instrumentId, DateTimeOffset at)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<FireCalcDbContext>();
+        var id = Guid.Parse(instrumentId);
+        await db.Instruments.Where(i => i.Id == id).ExecuteUpdateAsync(s => s.SetProperty(i => i.PricesCheckedAt, at));
+    }
+
+    [Fact]
+    public async Task Old_prices_are_brought_up_to_date_before_answering()
+    {
+        var m = factory.MarketData;
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        m.Prices["AGE.CO"] = new("DKK", [new(today.AddDays(-30), 100m), new(today.AddDays(-1), 110m)]);
+        var client = NewOwner();
+        var account = await CreateAccount(client);
+        var tx = await (await client.PostAsJsonAsync($"/api/accounts/{account}/transactions", new
+        {
+            date = today.AddDays(-30).ToString("yyyy-MM-dd"), type = "buy", instrument = new { symbol = "AGE.CO", name = "Old prices" }, quantity = 10, amount = -1000,
+        })).Content.ReadFromJsonAsync<JsonElement>();
+        var instrumentId = tx.GetProperty("instrumentId").GetString()!;
+        static decimal Value(JsonElement p) => p.GetProperty("accounts")[0].GetProperty("positions")[0].GetProperty("value").GetDecimal();
+        Assert.Equal(1100m, Value(await client.GetFromJsonAsync<JsonElement>("/api/portfolio")));
+
+        Assert.False((await client.GetFromJsonAsync<JsonElement>("/api/prices/status")).GetProperty("fetching").GetBoolean());
+
+        // Seven hours later the source has a new close: the page shows it, never the old one, and the
+        // app can tell beforehand that it will wait for it.
+        await SetPricesCheckedAt(instrumentId, DateTimeOffset.UtcNow.AddHours(-7));
+        Assert.True((await client.GetFromJsonAsync<JsonElement>("/api/prices/status")).GetProperty("fetching").GetBoolean());
+        m.Prices["AGE.CO"] = new("DKK", [new(today.AddDays(-30), 100m), new(today.AddDays(-1), 110m), new(today, 130m)]);
+        Assert.Equal(1300m, Value(await client.GetFromJsonAsync<JsonElement>("/api/portfolio")));
+        Assert.False((await client.GetFromJsonAsync<JsonElement>("/api/prices/status")).GetProperty("fetching").GetBoolean());
+    }
+
+    [Fact]
+    public async Task A_fresh_start_does_not_fetch_exchange_rates_already_stored_for_today()
+    {
+        var m = factory.MarketData;
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var latest = today.DayOfWeek switch { DayOfWeek.Saturday => today.AddDays(-1), DayOfWeek.Sunday => today.AddDays(-2), _ => today };
+        // A currency no other test uses, as rates are shared by everyone.
+        m.Prices["FXW.IC"] = new("ISK", [new(today.AddDays(-30), 100m), new(today, 100m)]);
+        m.Fx["ISK"] = [new(today.AddDays(-30), 0.6m), new(latest, 0.6m)];
+        var client = NewOwner();
+        var account = await CreateAccount(client);
+        await client.PostAsJsonAsync($"/api/accounts/{account}/transactions", new
+        {
+            date = today.AddDays(-30).ToString("yyyy-MM-dd"), type = "buy", instrument = new { symbol = "FXW.IC", name = "Icelandic share" }, quantity = 10, amount = -600,
+        });
+        await client.GetFromJsonAsync<JsonElement>("/api/portfolio");
+
+        // A new server remembers no checks, but today's rate is already stored.
+        var state = factory.Services.GetRequiredService<PriceRefreshState>();
+        state.FxCheckedAt.Clear();
+        var before = m.FxRequests;
+        Assert.False((await client.GetFromJsonAsync<JsonElement>("/api/prices/status")).GetProperty("fetching").GetBoolean());
+        await client.GetFromJsonAsync<JsonElement>("/api/portfolio");
+        Assert.Equal(before, m.FxRequests);
+
+        // Rates that stop before the latest trading day are fetched again.
+        state.FxCheckedAt.Clear();
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FireCalcDbContext>();
+            await db.FxRates.Where(r => r.Currency == "ISK" && r.Date == latest).ExecuteDeleteAsync();
+        }
+        Assert.True((await client.GetFromJsonAsync<JsonElement>("/api/prices/status")).GetProperty("fetching").GetBoolean());
+        await client.GetFromJsonAsync<JsonElement>("/api/portfolio");
+        Assert.Equal(before + 1, m.FxRequests);
     }
 
     [Fact]

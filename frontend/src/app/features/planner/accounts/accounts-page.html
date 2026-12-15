@@ -62,7 +62,7 @@
     @if (accounts.error()) {
       <p class="alert" role="alert">{{ t.error }}</p>
     } @else if (!accounts.hasValue()) {
-      <p class="muted">{{ t.loading }}</p>
+      <app-skeleton kind="rows" />
     } @else if (visible().length === 0) {
       <p class="muted">{{ a.empty }}</p>
       @if (accounts.value()!.length === 0) {

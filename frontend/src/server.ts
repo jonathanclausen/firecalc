@@ -128,6 +128,26 @@ app.use(
 );
 
 /**
+ * Opening the app's pages starts waking the API straight away, while the browser still downloads the
+ * scripts and loads Firebase, so its cold start and the database's wake-up are mostly over by the
+ * time the first real request comes. At most once a minute; the answer is not waited for.
+ */
+let lastWake = 0;
+app.use('/planner', (req, _res, next) => {
+  if (req.method === 'GET' && Date.now() - lastWake > 60_000) {
+    lastWake = Date.now();
+    void getServiceToken()
+      .then((token) =>
+        fetch(apiUrl + '/api/warmup', {
+          headers: token ? { 'x-serverless-authorization': `Bearer ${token}` } : {},
+        }),
+      )
+      .catch(() => undefined);
+  }
+  next();
+});
+
+/**
  * Handle all other requests by rendering the Angular application.
  */
 app.use((req, res, next) => {

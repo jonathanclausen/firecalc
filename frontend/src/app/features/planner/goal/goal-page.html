@@ -12,7 +12,7 @@
 @if (goal.error()) {
   <p class="alert" role="alert">{{ t.error }}</p>
 } @else if (!goal.hasValue()) {
-  <p class="muted">{{ t.loading }}</p>
+  <app-skeleton />
 } @else {
   @if (!goal.value()) {
     <section class="card goal-helper">
