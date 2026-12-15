@@ -48,19 +48,19 @@ jobs:
       contents: read
       id-token: write # lets the job sign in to Google Cloud without a stored key
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # For pull requests, deploy the branch as pushed rather than its merge with main.
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
-      - uses: google-github-actions/auth@v2
+      - uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
           # Production and preview deploy with separate accounts; the preview one can only touch
           # the preview services.
           service_account: firecalc-deploy${{ env.SUFFIX }}@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com
 
-      - uses: google-github-actions/setup-gcloud@v2
+      - uses: google-github-actions/setup-gcloud@v3
 
       - name: Work out names and URLs
         id: names
