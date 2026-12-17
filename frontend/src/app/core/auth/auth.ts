@@ -123,7 +123,7 @@ export class Auth {
       await this.fb!.sendPasswordResetEmail(this.auth!, email.trim());
     } catch (error) {
       // Say the same whether or not the email has an account, so the form can't be used to look
-      // up who uses FireCalc. Firebase's email enumeration protection does this too.
+      // up who uses the app. Firebase's email enumeration protection does this too.
       if ((error as FirebaseError).code !== 'auth/user-not-found') throw error;
     }
   }
@@ -161,7 +161,7 @@ export class Auth {
     else this.state.set('unconfigured');
   }
 
-  /** Deletes everything stored in FireCalc, then the Firebase login itself. */
+  /** Deletes everything stored in the app, then the Firebase login itself. */
   async deleteAccount() {
     await firstValueFrom(this.http.delete('/api/me'));
     const user = this.auth?.currentUser;
