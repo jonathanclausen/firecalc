@@ -179,8 +179,7 @@ const da = {
       verifyResent: 'Sendt igen.',
       verifyNotYet: 'Emailen er ikke bekræftet endnu. Klik på linket i mailen først.',
       deniedTitle: 'Stonks er ikke åben endnu',
-      deniedText:
-        'Lige nu kan kun inviterede bruge Stonks. Log ind med en konto, der har adgang.',
+      deniedText: 'Lige nu kan kun inviterede bruge Stonks. Log ind med en konto, der har adgang.',
       unconfiguredTitle: 'Login er ikke sat op',
       unconfiguredText:
         'Frontend-serveren mangler Firebase-opsætningen. Sæt FIREBASE_API_KEY og FIREBASE_PROJECT_ID og genstart den.',
