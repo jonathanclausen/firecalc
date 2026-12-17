@@ -14,11 +14,9 @@ export const DEFAULT_LANG: Lang = 'da';
 
 const da = {
   brand: {
-    name: 'ToTheMoon',
-    workingTitle: 'Arbejdstitel',
-    workingTitleHint: 'ToTheMoon er et midlertidigt navn. Det endelige navn er ikke valgt endnu.',
+    name: 'Stonks',
   },
-  pageTitle: 'Renters rente · ToTheMoon',
+  pageTitle: 'Renters rente · Stonks',
   nav: {
     main: 'Hovedmenu',
     compoundInterest: 'Renters rente',
@@ -117,7 +115,7 @@ const da = {
 
   planner: {
     eyebrow: 'Min økonomi',
-    pageTitle: 'Min økonomi · ToTheMoon',
+    pageTitle: 'Min økonomi · Stonks',
     tabs: 'Min økonomi',
     overview: 'Overblik',
     accounts: 'Konti',
@@ -180,9 +178,9 @@ const da = {
       verifyResend: 'Send igen',
       verifyResent: 'Sendt igen.',
       verifyNotYet: 'Emailen er ikke bekræftet endnu. Klik på linket i mailen først.',
-      deniedTitle: 'ToTheMoon er ikke åben endnu',
+      deniedTitle: 'Stonks er ikke åben endnu',
       deniedText:
-        'Lige nu kan kun inviterede bruge ToTheMoon. Log ind med en konto, der har adgang.',
+        'Lige nu kan kun inviterede bruge Stonks. Log ind med en konto, der har adgang.',
       unconfiguredTitle: 'Login er ikke sat op',
       unconfiguredText:
         'Frontend-serveren mangler Firebase-opsætningen. Sæt FIREBASE_API_KEY og FIREBASE_PROJECT_ID og genstart den.',
@@ -194,7 +192,7 @@ const da = {
         weakPassword: 'Adgangskoden er for svag. Brug mindst 6 tegn.',
         tooMany: 'For mange forsøg. Vent lidt og prøv igen.',
         popupBlocked: 'Browseren blokerede login-vinduet. Tillad pop op-vinduer og prøv igen.',
-        linkedElsewhere: 'Det login hører allerede til en anden ToTheMoon-konto.',
+        linkedElsewhere: 'Det login hører allerede til en anden Stonks-konto.',
         recentLogin: 'Log ud og ind igen, og prøv så igen.',
         generic: 'Noget gik galt. Prøv igen.',
       },
@@ -220,7 +218,7 @@ const da = {
       confirmDeleteAgain: 'Er du helt sikker? Alt bliver slettet nu.',
       appsTitle: 'Forbundne apps',
       appsHint:
-        'Apps som Claude kan forbindes til ToTheMoon og svare på spørgsmål om din økonomi. De kan kun læse, ikke ændre noget.',
+        'Apps som Claude kan forbindes til Stonks og svare på spørgsmål om din økonomi. De kan kun læse, ikke ændre noget.',
       appsHowTo:
         'Sådan forbinder du Claude: gå til Indstillinger → Connectors → Tilføj custom connector, og indsæt denne adresse. Claude sender dig så hertil for at godkende.',
       copy: 'Kopiér',
@@ -235,7 +233,7 @@ const da = {
 
     connect: {
       title: 'Forbind en app',
-      asks: (name: string) => `${name} vil gerne læse dine data i ToTheMoon`,
+      asks: (name: string) => `${name} vil gerne læse dine data i Stonks`,
       returnsTo: (host: string) => `Når du har svaret, sendes du tilbage til ${host}.`,
       unknown: (host: string) =>
         `Vi kender ikke denne app. Navnet ovenfor har appen selv valgt, så tjek at du stoler på ${host}, før du tillader adgang til din økonomi.`,
@@ -280,7 +278,7 @@ const da = {
       skipStep: 'Spring over',
       saving: 'Gemmer …',
       welcome: {
-        title: 'Velkommen til ToTheMoon',
+        title: 'Velkommen til Stonks',
         text: 'Få overblik over din formue, sæt et mål for økonomisk frihed og se, hvornår du kan nå det. Det tager et par minutter at komme i gang, og du kan springe alt over.',
         points: [
           {
@@ -1119,11 +1117,9 @@ export type Translations = typeof da;
 
 const en: Translations = {
   brand: {
-    name: 'ToTheMoon',
-    workingTitle: 'Working title',
-    workingTitleHint: "ToTheMoon is a placeholder name. The final name hasn't been chosen yet.",
+    name: 'Stonks',
   },
-  pageTitle: 'Compound interest · ToTheMoon',
+  pageTitle: 'Compound interest · Stonks',
   nav: {
     main: 'Main',
     compoundInterest: 'Compound interest',
@@ -1220,7 +1216,7 @@ const en: Translations = {
 
   planner: {
     eyebrow: 'My finances',
-    pageTitle: 'My finances · ToTheMoon',
+    pageTitle: 'My finances · Stonks',
     tabs: 'My finances',
     overview: 'Overview',
     accounts: 'Accounts',
@@ -1283,9 +1279,9 @@ const en: Translations = {
       verifyResend: 'Send again',
       verifyResent: 'Sent again.',
       verifyNotYet: "The email isn't confirmed yet. Click the link in the email first.",
-      deniedTitle: "ToTheMoon isn't open yet",
+      deniedTitle: "Stonks isn't open yet",
       deniedText:
-        'Only invited people can use ToTheMoon right now. Sign in with an account that has access.',
+        'Only invited people can use Stonks right now. Sign in with an account that has access.',
       unconfiguredTitle: 'Sign-in is not set up',
       unconfiguredText:
         'The frontend server has no Firebase settings. Set FIREBASE_API_KEY and FIREBASE_PROJECT_ID and restart it.',
@@ -1297,7 +1293,7 @@ const en: Translations = {
         weakPassword: 'The password is too weak. Use at least 6 characters.',
         tooMany: 'Too many attempts. Wait a moment and try again.',
         popupBlocked: 'The browser blocked the sign-in window. Allow pop-ups and try again.',
-        linkedElsewhere: 'That login already belongs to another ToTheMoon account.',
+        linkedElsewhere: 'That login already belongs to another Stonks account.',
         recentLogin: 'Sign out and in again, then try once more.',
         generic: 'Something went wrong. Please try again.',
       },
@@ -1323,7 +1319,7 @@ const en: Translations = {
       confirmDeleteAgain: 'Are you completely sure? Everything is deleted now.',
       appsTitle: 'Connected apps',
       appsHint:
-        'Apps such as Claude can connect to ToTheMoon and answer questions about your finances. They can only read, not change anything.',
+        'Apps such as Claude can connect to Stonks and answer questions about your finances. They can only read, not change anything.',
       appsHowTo:
         'To connect Claude: go to Settings → Connectors → Add custom connector, and paste this address. Claude then sends you here to approve.',
       copy: 'Copy',
@@ -1338,7 +1334,7 @@ const en: Translations = {
 
     connect: {
       title: 'Connect an app',
-      asks: (name: string) => `${name} would like to read your ToTheMoon data`,
+      asks: (name: string) => `${name} would like to read your Stonks data`,
       returnsTo: (host: string) => `Once you answer, you are sent back to ${host}.`,
       unknown: (host: string) =>
         `We don't know this app. It chose the name above itself, so make sure you trust ${host} before you give it access to your finances.`,
@@ -1384,7 +1380,7 @@ const en: Translations = {
       skipStep: 'Skip',
       saving: 'Saving …',
       welcome: {
-        title: 'Welcome to ToTheMoon',
+        title: 'Welcome to Stonks',
         text: 'See your net worth in one place, set a goal for financial independence and find out when you can reach it. Getting started takes a couple of minutes, and you can skip anything.',
         points: [
           {
