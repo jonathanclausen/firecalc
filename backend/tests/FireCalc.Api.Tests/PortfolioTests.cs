@@ -683,6 +683,28 @@ public class PortfolioTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public void Saxo_symbols_map_to_price_symbols(string saxo, string? expected) =>
         Assert.Equal(expected, FireCalc.Api.Portfolio.SaxoXlsx.YahooSymbol(saxo));
     [Fact]
+    public async Task Intraday_scales_todays_value_by_the_5_minute_prices()
+    {
+        var m = factory.MarketData;
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        m.Prices["INTRA.CO"] = new("DKK", [new(today.AddDays(-1), 100m), new(today, 120m)]);
+        var open = new DateTimeOffset(today.ToDateTime(new TimeOnly(8, 0)), TimeSpan.Zero);
+        m.Intraday["INTRA.CO"] = new(100m, [new(open, 110m), new(open.AddMinutes(5), 120m)]);
+        // A market that hasn't opened today stays flat at its latest value.
+        m.Prices["LATE.CO"] = new("DKK", [new(today.AddDays(-1), 50m)]);
+        m.Intraday["LATE.CO"] = new(40m, [new(open.AddDays(-1), 50m)]);
+        var client = NewOwner();
+        var account = await CreateAccount(client);
+        await client.PutAsJsonAsync($"/api/accounts/{account}/holdings", new { instrument = new { symbol = "INTRA.CO" }, quantity = 10, unitPrice = 100, date = today.AddDays(-1) });
+        await client.PutAsJsonAsync($"/api/accounts/{account}/holdings", new { instrument = new { symbol = "LATE.CO" }, quantity = 2, unitPrice = 50, date = today.AddDays(-1) });
+
+        var day = await client.GetFromJsonAsync<JsonElement>("/api/portfolio/intraday");
+        var values = day.GetProperty("points").EnumerateArray().Select(p => p.GetProperty("value").GetDecimal()).ToList();
+        Assert.Equal([1200m, 1300m], values);
+        Assert.Equal(1100m, day.GetProperty("previousClose").GetDecimal());
+    }
+
+    [Fact]
     public async Task History_shows_value_and_a_return_that_ignores_deposits()
     {
         var m = factory.MarketData;

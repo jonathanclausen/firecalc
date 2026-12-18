@@ -128,6 +128,13 @@ public static class PortfolioEndpoints
             return await history.BuildAsync(user.Id, user.Currency, from, to, ct);
         });
 
+        // Today's value in 5-minute steps, for the "1d" chart.
+        api.MapGet("/portfolio/intraday", async (ClaimsPrincipal principal, FireCalcDbContext db, PortfolioIntraday intraday, CancellationToken ct) =>
+        {
+            var user = await db.GetOrCreateUserAsync(principal, ct);
+            return await intraday.BuildAsync(user.Id, user.Currency, ct);
+        });
+
         // Account values on a date, used to pre-fill a snapshot.
         api.MapGet("/portfolio/values", async (DateOnly? date, ClaimsPrincipal principal, FireCalcDbContext db, PortfolioValuation valuation, CancellationToken ct) =>
         {

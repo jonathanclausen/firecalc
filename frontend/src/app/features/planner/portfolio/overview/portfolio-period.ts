@@ -1,10 +1,10 @@
 import { httpResource } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { PortfolioHistory } from '../../../../core/api/planner-api';
+import { PortfolioHistory, PortfolioIntraday } from '../../../../core/api/planner-api';
 import { I18n } from '../../../../core/i18n/i18n';
 
-export type Range = 'm1' | 'm3' | 'ytd' | 'y1' | 'y5' | 'all' | 'custom';
-export const RANGES: Exclude<Range, 'custom'>[] = ['m1', 'm3', 'ytd', 'y1', 'y5', 'all'];
+export type Range = 'd1' | 'm1' | 'm3' | 'ytd' | 'y1' | 'y5' | 'all' | 'custom';
+export const RANGES: Exclude<Range, 'custom'>[] = ['d1', 'm1', 'm3', 'ytd', 'y1', 'y5', 'all'];
 
 export function iso(date: Date) {
   return date.toISOString().slice(0, 10);
@@ -14,6 +14,10 @@ export function iso(date: Date) {
 export function rangeStart(range: Exclude<Range, 'custom'>, today: Date): string | null {
   const d = new Date(today);
   switch (range) {
+    case 'd1':
+      // Yesterday's value carries the last close, so the day is measured from it.
+      d.setDate(d.getDate() - 1);
+      break;
     case 'm1':
       d.setMonth(d.getMonth() - 1);
       break;
@@ -63,6 +67,12 @@ export class PortfolioPeriod {
     if (from) params['from'] = from;
     if (to) params['to'] = to;
     return { url: '/api/portfolio/history', params };
+  });
+
+  /** Today in 5-minute steps; only fetched while "1d" is picked. */
+  readonly intraday = httpResource<PortfolioIntraday>(() => {
+    this.version();
+    return this.range() === 'd1' ? '/api/portfolio/intraday' : undefined;
   });
 
   /** The period's name: the preset's label, or "i perioden" for picked dates. */

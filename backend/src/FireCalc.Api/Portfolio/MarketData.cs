@@ -6,12 +6,16 @@ namespace FireCalc.Api.Portfolio;
 public record SymbolMatch(string Symbol, string Name, string? Exchange, string? Type);
 public record DailyClose(DateOnly Date, decimal Close);
 public record PriceHistory(string Currency, List<DailyClose> Closes);
+public record IntradayPrice(DateTimeOffset Time, decimal Price);
+/// <summary>The latest trading session in 5-minute steps, and the close before it.</summary>
+public record IntradayPrices(decimal? PreviousClose, List<IntradayPrice> Prices);
 
 /// <summary>Where prices and exchange rates come from. Swappable so tests don't call the internet.</summary>
 public interface IMarketData
 {
     Task<List<SymbolMatch>> SearchAsync(string query, CancellationToken ct);
     Task<PriceHistory?> GetDailyClosesAsync(string symbol, DateOnly from, CancellationToken ct);
+    Task<IntradayPrices?> GetIntradayAsync(string symbol, CancellationToken ct);
     /// <summary>Rates as "one <paramref name="currency"/> costs this many <paramref name="quote"/>".</summary>
     Task<List<DailyClose>> GetFxRatesAsync(string currency, string quote, DateOnly from, CancellationToken ct);
 }
@@ -73,6 +77,36 @@ public sealed class YahooMarketData(HttpClient http, ILogger<YahooMarketData> lo
             closes = closes.Select(c => c with { Close = c.Close / 100 }).ToList();
         }
         return new PriceHistory(currency.ToUpperInvariant(), closes);
+    }
+
+    public async Task<IntradayPrices?> GetIntradayAsync(string symbol, CancellationToken ct)
+    {
+        var url = $"https://query1.finance.yahoo.com/v8/finance/chart/{Uri.EscapeDataString(symbol)}?range=1d&interval=5m";
+        using var doc = await GetJsonAsync(url, ct);
+        if (doc is null) return null;
+
+        var result = doc.RootElement.GetProperty("chart").GetProperty("result");
+        if (result.ValueKind != JsonValueKind.Array || result.GetArrayLength() == 0) return null;
+        var r = result[0];
+        var meta = r.GetProperty("meta");
+        decimal? previous = null;
+        foreach (var name in new[] { "chartPreviousClose", "previousClose" })
+            if (previous is null && meta.TryGetProperty(name, out var pc) && pc.ValueKind == JsonValueKind.Number)
+                previous = pc.GetDecimal();
+
+        var prices = new List<IntradayPrice>();
+        if (r.TryGetProperty("timestamp", out var stamps)
+            && r.TryGetProperty("indicators", out var ind)
+            && ind.GetProperty("quote")[0].TryGetProperty("close", out var close))
+        {
+            for (var i = 0; i < stamps.GetArrayLength() && i < close.GetArrayLength(); i++)
+            {
+                if (close[i].ValueKind != JsonValueKind.Number) continue;
+                prices.Add(new IntradayPrice(DateTimeOffset.FromUnixTimeSeconds(stamps[i].GetInt64()), close[i].GetDecimal()));
+            }
+        }
+        // Only the ratio to the latest price is used, so pence vs pounds doesn't matter here.
+        return new IntradayPrices(previous, prices);
     }
 
     public async Task<List<DailyClose>> GetFxRatesAsync(string currency, string quote, DateOnly from, CancellationToken ct)
