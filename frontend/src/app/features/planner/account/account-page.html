@@ -80,6 +80,24 @@
   }
 </section>
 
+<section class="card account-section">
+  <h2>{{ a.installTitle }}</h2>
+  @if (install.standalone()) {
+    <p class="muted">{{ a.installed }}</p>
+  } @else {
+    <p class="muted">{{ a.installText }}</p>
+    @if (install.canPrompt()) {
+      <div>
+        <button type="button" class="btn btn--primary" (click)="install.prompt()">
+          {{ a.installButton }}
+        </button>
+      </div>
+    } @else {
+      <p class="muted">{{ install.ios() ? a.installIos : a.installOther }}</p>
+    }
+  }
+</section>
+
 <section class="card account-section account-section--danger">
   <h2>{{ a.deleteTitle }}</h2>
   <p class="muted">{{ a.deleteText }}</p>

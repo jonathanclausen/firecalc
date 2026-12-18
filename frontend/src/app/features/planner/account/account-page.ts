@@ -3,9 +3,10 @@ import { DOCUMENT, Component, inject, signal } from '@angular/core';
 import { AppConnection, PlannerApi } from '../../../core/api/planner-api';
 import { Auth, AuthErrorKey, authErrorKey } from '../../../core/auth/auth';
 import { I18n } from '../../../core/i18n/i18n';
+import { AppInstall } from '../../../core/pwa/install';
 
 /**
- * "Din konto": which logins reach this account, linking another one, apps connected over MCP, and deleting
+ * "Din konto": which logins reach this account, linking another one, apps connected over MCP, installing on the home screen, and deleting
  * everything.
  */
 @Component({
@@ -16,6 +17,7 @@ import { I18n } from '../../../core/i18n/i18n';
 export class AccountPage {
   protected readonly auth = inject(Auth);
   protected readonly i18n = inject(I18n);
+  protected readonly install = inject(AppInstall);
   protected readonly busy = signal(false);
   protected readonly error = signal<AuthErrorKey | null>(null);
   protected readonly all = ['google.com', 'facebook.com', 'password'] as const;

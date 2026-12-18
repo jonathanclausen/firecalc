@@ -107,6 +107,59 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  // No grey flash on tapped links and buttons; the app gives its own feedback.
+  -webkit-tap-highlight-color: transparent;
+}
+
+// Opened from the home screen: no rubber-band bounce that drags the bars along.
+@media (display-mode: standalone) {
+  html,
+  body {
+    overscroll-behavior-y: none;
+  }
+}
+
+// Buttons and links react straight away (no double-tap zoom delay) and a long press doesn't select their text.
+a,
+button,
+[role='button'],
+label {
+  touch-action: manipulation;
+}
+
+button,
+nav a {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+// Page change: a quick cross-fade with a small lift, like moving between screens in an app.
+::view-transition-old(root) {
+  animation: 120ms ease-out both page-out;
+}
+
+::view-transition-new(root) {
+  animation: 200ms ease-out both page-in;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
 }
 
 body {

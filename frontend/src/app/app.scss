@@ -11,6 +11,8 @@
   background: color-mix(in srgb, var(--surface-page) 85%, transparent);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
+  // Edge to edge: keep clear of the notch and rounded corners.
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }
 
 .topbar__inner {

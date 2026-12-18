@@ -224,6 +224,13 @@ const da = {
       copy: 'Kopiér',
       copied: 'Kopieret',
       appsNone: 'Ingen apps er forbundet.',
+      installTitle: 'Stonks som app',
+      installText:
+        'Læg Stonks på hjemmeskærmen, så åbner den i fuld skærm uden browserens menuer, ligesom en almindelig app.',
+      installButton: 'Installér Stonks',
+      installIos: 'På iPhone og iPad: tryk på Del-knappen i Safari, og vælg Føj til hjemmeskærm.',
+      installOther: 'Åbn browserens menu, og vælg Installér app eller Føj til startskærm.',
+      installed: 'Du bruger Stonks som app. Fint valg.',
       connectedOn: (date: string) => `Forbundet ${date}`,
       lastUsed: (date: string) => `brugt senest ${date}`,
       disconnect: 'Afbryd',
@@ -1326,6 +1333,14 @@ const en: Translations = {
       copy: 'Copy',
       copied: 'Copied',
       appsNone: 'No apps are connected.',
+      installTitle: 'Stonks as an app',
+      installText:
+        'Add Stonks to your home screen and it opens full screen without the browser bars, like any other app.',
+      installButton: 'Install Stonks',
+      installIos:
+        'On iPhone and iPad: tap the Share button in Safari and choose Add to Home Screen.',
+      installOther: "Open your browser's menu and choose Install app or Add to Home screen.",
+      installed: "You're using Stonks as an app. Nice.",
       connectedOn: (date: string) => `Connected ${date}`,
       lastUsed: (date: string) => `last used ${date}`,
       disconnect: 'Disconnect',
