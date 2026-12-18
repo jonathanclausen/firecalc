@@ -15,6 +15,7 @@ import { PriceStatus } from '../../core/api/price-status';
 import { Auth } from '../../core/auth/auth';
 import { I18n } from '../../core/i18n/i18n';
 import { BrandMark } from '../../shared/brand-mark';
+import { BrandName } from '../../shared/brand-name';
 import { LangSwitch } from '../../shared/lang-switch';
 import { SignInPanel } from './sign-in/sign-in-panel';
 
@@ -29,6 +30,7 @@ type NavLabel = 'overview' | 'portfolio' | 'accounts' | 'home' | 'future';
     RouterLinkActive,
     NgTemplateOutlet,
     BrandMark,
+    BrandName,
     LangSwitch,
     SignInPanel,
   ],

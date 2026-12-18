@@ -19,9 +19,9 @@ public sealed class FireCalcTools(
     IHttpContextAccessor http, FireCalcDbContext db, PortfolioHistory history, PortfolioValuation valuation)
 {
     public const string Instructions =
-        "FireCalc holds one person's own finances: accounts and balances, investment portfolios, homes and loans, " +
+        "Stonks (the app, formerly FireCalc) holds one person's own finances: accounts and balances, investment portfolios, homes and loans, " +
         "a FIRE goal and saved future scenarios. All amounts are in the user's currency (see 'currency'). " +
-        "Start with get_overview. The data is read-only here; changes are made in the FireCalc app.";
+        "Start with get_overview. The data is read-only here; changes are made in the Stonks app.";
 
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
 

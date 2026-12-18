@@ -62,7 +62,7 @@ builder.Services.AddAuthorizationBuilder()
         .RequireClaim(McpTokenHandler.UserIdClaim));
 builder.Services.AddMcpServer(o =>
     {
-        o.ServerInfo = new() { Name = "FireCalc", Version = "1.0.0" };
+        o.ServerInfo = new() { Name = "Stonks", Version = "1.0.0" };
         o.ServerInstructions = FireCalcTools.Instructions;
     })
     // Stateless: every call stands alone, so any Cloud Run instance can answer it and nothing is kept between calls.

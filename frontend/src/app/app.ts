@@ -6,11 +6,12 @@ import { Auth } from './core/auth/auth';
 import { I18n } from './core/i18n/i18n';
 import { CURRENCIES, CurrencySettings } from './core/settings/currency';
 import { BrandMark } from './shared/brand-mark';
+import { BrandName } from './shared/brand-name';
 import { LangSwitch } from './shared/lang-switch';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, BrandMark, LangSwitch],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, BrandMark, BrandName, LangSwitch],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
