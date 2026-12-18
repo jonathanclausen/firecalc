@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { DOCUMENT, Component, computed, effect, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -40,4 +40,28 @@ export class App {
   protected readonly appShell = computed(
     () => this.auth.signedIn() && /^\/planner(\/|\?|$)/.test(this.url()),
   );
+
+  constructor() {
+    // Only the app is installable: the manifest and the home-screen tags appear once a /planner page has
+    // been shown (also when rendered on the server), so the front page and calculator stay a plain website
+    // and never offer an install. They stay after that, so pages opened from the installed app (such as
+    // the calculator under Værktøjer) remain inside it.
+    const doc = inject(DOCUMENT);
+    effect(() => {
+      if (/^\/planner(\/|\?|$)/.test(this.url())) installableApp(doc);
+    });
+  }
+}
+
+/** Adds the web app manifest and the iOS home-screen tags to <head>, once. */
+function installableApp(doc: Document) {
+  if (doc.head.querySelector('link[rel="manifest"]')) return;
+  const add = (tag: string, attrs: Record<string, string>) => {
+    const el = doc.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    doc.head.appendChild(el);
+  };
+  add('link', { rel: 'manifest', href: 'manifest.webmanifest' });
+  add('meta', { name: 'apple-mobile-web-app-capable', content: 'yes' });
+  add('meta', { name: 'mobile-web-app-capable', content: 'yes' });
 }
