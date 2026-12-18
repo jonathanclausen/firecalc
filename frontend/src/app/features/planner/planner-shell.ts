@@ -61,12 +61,22 @@ export class PlannerShell {
   protected readonly removingDemo = signal(false);
   /** Shows the "Admin" menu item. The API answers 404 to everyone else. */
   protected readonly isAdmin = signal(false);
+  /** The page has scrolled under the phone app bar, which then shows its shadow. */
+  protected readonly scrolled = signal(false);
 
   constructor() {
     this.i18n.pageTitle.set((t) => t.planner.pageTitle);
     inject(DestroyRef).onDestroy(() => this.i18n.pageTitle.set((t) => t.pageTitle));
 
     afterNextRender(() => void this.auth.start());
+
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const onScroll = () => this.scrolled.set(window.scrollY > 4);
+      onScroll();
+      window.addEventListener('scroll', onScroll, { passive: true });
+      destroyRef.onDestroy(() => window.removeEventListener('scroll', onScroll));
+    });
 
     const http = inject(HttpClient);
     let adminChecked = false;

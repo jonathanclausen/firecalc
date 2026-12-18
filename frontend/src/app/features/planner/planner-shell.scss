@@ -11,6 +11,7 @@
 }
 
 .sidebar {
+  view-transition-name: sidebar;
   position: sticky;
   top: 0;
   display: flex;
@@ -261,10 +262,25 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 10px var(--gutter);
-    background: color-mix(in srgb, var(--surface-card) 92%, transparent);
-    backdrop-filter: blur(8px);
-    border-bottom: 1px solid var(--border);
+    // Edge to edge: same colour as the page and no line, so header, status bar and content read as one
+    // surface. Once content scrolls underneath, frosted glass and a soft shadow fade in.
+    padding: calc(10px + env(safe-area-inset-top)) calc(var(--gutter) + env(safe-area-inset-right))
+      10px calc(var(--gutter) + env(safe-area-inset-left));
+    background: var(--surface-page);
+    box-shadow: 0 1px 0 transparent;
+    transition:
+      background-color 0.2s ease,
+      box-shadow 0.2s ease;
+    view-transition-name: appbar;
+
+    &.appbar--scrolled {
+      background: color-mix(in srgb, var(--surface-page) 78%, transparent);
+      backdrop-filter: saturate(1.6) blur(14px);
+      -webkit-backdrop-filter: saturate(1.6) blur(14px);
+      box-shadow:
+        0 1px 0 color-mix(in srgb, var(--border) 70%, transparent),
+        0 8px 20px -14px rgb(13 21 38 / 35%);
+    }
   }
 
   .appbar__actions {
@@ -278,7 +294,8 @@
   }
 
   .app__main {
-    padding: 20px var(--gutter) calc(96px + env(safe-area-inset-bottom));
+    padding: 20px calc(var(--gutter) + env(safe-area-inset-right))
+      calc(96px + env(safe-area-inset-bottom)) calc(var(--gutter) + env(safe-area-inset-left));
   }
 
   .tabbar {
@@ -287,9 +304,14 @@
     z-index: 10;
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
-    background: var(--surface-card);
-    border-top: 1px solid var(--border);
+    padding: 6px calc(4px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom))
+      calc(4px + env(safe-area-inset-left));
+    // Frosted glass all the way to the bottom edge; content scrolls underneath.
+    background: color-mix(in srgb, var(--surface-card) 82%, transparent);
+    backdrop-filter: saturate(1.6) blur(14px);
+    -webkit-backdrop-filter: saturate(1.6) blur(14px);
+    box-shadow: 0 -1px 0 color-mix(in srgb, var(--border) 70%, transparent);
+    view-transition-name: tabbar;
 
     a {
       display: flex;
