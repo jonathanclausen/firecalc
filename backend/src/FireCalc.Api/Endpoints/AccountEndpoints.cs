@@ -110,10 +110,9 @@ public static class AccountEndpoints
         // One balance per date: saving the same date again replaces it.
         balances.MapPut("/", async (Guid id, SaveBalanceRequest req, ClaimsPrincipal principal, FireCalcDbContext db, CancellationToken ct) =>
         {
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
             var v = new Validation()
                 .Check(req.Date is not null, "date", "Date is required.")
-                .Check(req.Date is null || req.Date <= today, "date", "The date can't be in the future.")
+                .Check(req.Date is null || req.Date <= Validation.LatestToday, "date", "The date can't be in the future.")
                 .Check(req.Balance is not null, "balance", "Balance is required.")
                 .Check(req.Balance is null || req.Balance >= 0, "balance", "Balance cannot be negative.");
             if (!v.IsValid) return v.Problem();

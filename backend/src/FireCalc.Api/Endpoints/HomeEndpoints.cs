@@ -220,7 +220,7 @@ public static class HomeEndpoints
 
     private static Validation ValidateDated(DateOnly? date, decimal? amount, string field) => new Validation()
         .Check(date is not null, "date", "Date is required.")
-        .Check(date is null || date <= DateOnly.FromDateTime(DateTime.UtcNow), "date", "The date can't be in the future.")
+        .Check(date is null || date <= Validation.LatestToday, "date", "The date can't be in the future.")
         .Check(amount is not null, field, "An amount is required.")
         .Check(amount is null || amount >= 0, field, "The amount cannot be negative.");
 

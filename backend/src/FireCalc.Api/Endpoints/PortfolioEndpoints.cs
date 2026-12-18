@@ -237,7 +237,7 @@ public static class PortfolioEndpoints
                 .Check(req.Amount is null or >= 0, "amount", "The amount cannot be negative.")
                 .Check(req.UnitPrice is null or > 0, "unitPrice", "The price must be above 0.")
                 .Check(req.AveragePrice is null or > 0, "averagePrice", "The price must be above 0.")
-                .Check(req.Date is null || req.Date <= DateOnly.FromDateTime(DateTime.UtcNow), "date", "The purchase date cannot be in the future.");
+                .Check(req.Date is null || req.Date <= Validation.LatestToday, "date", "The purchase date cannot be in the future.");
             if (!v.IsValid) return v.Problem();
             var resolved = await ResolveInstrumentAsync(req.Instrument, user.Id, db, ct);
             if (resolved is IResult error) return error;
