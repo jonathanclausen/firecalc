@@ -32,16 +32,7 @@
           [attr.y1]="y(tick)"
           [attr.y2]="y(tick)"
         />
-        @if (axisInside()) {
-          <text
-            class="axis-label axis-label--inside"
-            text-anchor="end"
-            [attr.x]="width() - 12"
-            [attr.y]="y(tick) - 5"
-          >
-            {{ format()(tick, true) }}
-          </text>
-        } @else {
+        @if (!axisInside()) {
           <text class="axis-label" text-anchor="end" [attr.x]="pad.left - 8" [attr.y]="y(tick) + 4">
             {{ format()(tick, true) }}
           </text>
@@ -61,6 +52,20 @@
 
       @for (s of paths(); track s.key) {
         <path class="line line--{{ s.key }}" [class.line--dashed]="s.dashed" [attr.d]="s.d" />
+      }
+
+      <!-- Inside the plot the amounts go on top of the lines, so a line never hides them. -->
+      @if (axisInside()) {
+        @for (tick of yTicks(); track tick) {
+          <text
+            class="axis-label axis-label--inside"
+            text-anchor="end"
+            [attr.x]="width() - 12"
+            [attr.y]="y(tick) - 5"
+          >
+            {{ format()(tick, true) }}
+          </text>
+        }
       }
 
       @let h = hovered();

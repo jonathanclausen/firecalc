@@ -60,7 +60,8 @@ small.muted {
 
 .chart-switch {
   display: inline-flex;
-  align-self: flex-start;
+  align-self: center;
+  margin-top: -6px;
   gap: 2px;
   padding: 2px;
   border-radius: 9px;

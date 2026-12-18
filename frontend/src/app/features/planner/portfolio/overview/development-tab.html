@@ -25,20 +25,6 @@
   </small>
 </section>
 
-<div class="chart-switch" role="radiogroup" [attr.aria-label]="h.title">
-  @for (k of chartKinds; track k) {
-    <button
-      type="button"
-      role="radio"
-      [attr.aria-checked]="chart() === k"
-      [class.active]="chart() === k"
-      (click)="chart.set(k)"
-    >
-      {{ h.chartTabs[k] }}
-    </button>
-  }
-</div>
-
 <div class="chart" [class.chart--loading]="loading()">
   @if (period.history.error()) {
     <p class="alert" role="alert">{{ h.error }}</p>
@@ -63,6 +49,20 @@
 
 <app-period-picker />
 
+<div class="chart-switch" role="radiogroup" [attr.aria-label]="h.title">
+  @for (k of chartKinds; track k) {
+    <button
+      type="button"
+      role="radio"
+      [attr.aria-checked]="chart() === k"
+      [class.active]="chart() === k"
+      (click)="chart.set(k)"
+    >
+      {{ h.chartTabs[k] }}
+    </button>
+  }
+</div>
+
 <div class="tiles">
   <div class="tile">
     <span>{{ h.twr }}</span>
@@ -75,8 +75,10 @@
     <strong>{{ money(dividends()) }}</strong>
   </div>
   <div class="tile">
-    <span>{{ p.gain }}</span>
-    <strong [class]="tone(unrealized())">{{ signedMoney(unrealized()) }}</strong>
+    <span>{{ h.gainIn(period.label()) }}</span>
+    <strong [class]="tone(headGain())">{{
+      headGain() === null ? '–' : signedMoney(headGain()!)
+    }}</strong>
   </div>
   @if (cash() !== 0) {
     <div class="tile">
