@@ -94,7 +94,9 @@
 @if (held().length > 0) {
   <div class="section-head">
     <h2>{{ h.positionsTitle(held().length) }}</h2>
-    <button type="button" class="link-button" (click)="seeAll.emit()">{{ p.tabs.securities }} ›</button>
+    <button type="button" class="link-button" (click)="seeAll.emit()">
+      {{ p.tabs.securities }} ›
+    </button>
   </div>
   <div class="list-group">
     @for (r of held(); track r.instrumentId) {
