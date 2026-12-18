@@ -4,10 +4,10 @@ import { I18n } from '../../../core/i18n/i18n';
 
 /** `link` is the default: email a sign-in link. The others are the password login. */
 type Mode = 'link' | 'signIn' | 'signUp' | 'reset';
-type Action = 'google' | 'facebook' | 'form';
+type Action = 'google' | 'form';
 
 /**
- * The signed-out gate: Google, Facebook, an emailed sign-in link, or email and password with
+ * The signed-out gate: Google, an emailed sign-in link, or email and password with
  * sign-up and password reset.
  */
 @Component({
@@ -47,10 +47,6 @@ export class SignInPanel {
 
   protected google() {
     return this.run('google', () => this.auth.signInWithGoogle());
-  }
-
-  protected facebook() {
-    return this.run('facebook', () => this.auth.signInWithFacebook());
   }
 
   protected submit(event: Event) {

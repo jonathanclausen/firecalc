@@ -16,7 +16,7 @@ const LINK_PARAMS = ['apiKey', 'oobCode', 'mode', 'lang', 'continueUrl', 'tenant
 export type AuthState =
   'loading' | 'unconfigured' | 'signedOut' | 'verifyEmail' | 'denied' | 'signedIn';
 
-export type ProviderId = 'google.com' | 'facebook.com' | 'password';
+export type ProviderId = 'google.com' | 'password';
 
 /** Firebase's public web config, served by the Node server from its environment. */
 interface FirebaseConfig {
@@ -28,8 +28,7 @@ interface FirebaseConfig {
 type FirebaseAuthModule = typeof import('firebase/auth');
 
 /**
- * Sign-in through Firebase Authentication: Google, Facebook, an emailed sign-in link, or email and
- * password. Firebase keeps
+ * Sign-in through Firebase Authentication: Google, an emailed sign-in link, or email and password. Firebase keeps
  * one user per email, so the different logins of one person share an id, refreshes the ID token
  * itself and sends the verification and password-reset emails. The API checks the token and,
  * unless sign-up is open, the allow-list.
@@ -53,7 +52,7 @@ export class Auth {
   /** Logins attached to the signed-in user. */
   readonly providers = signal<ProviderId[]>([]);
   /**
-   * Set when a Google or Facebook login found an account with the same email made another way.
+   * Set when a Google login found an account with the same email made another way.
    * Firebase only joins them once the person proves the existing login, so we remember the new
    * credential and link it after their next successful sign-in.
    */
@@ -115,10 +114,6 @@ export class Auth {
 
   signInWithGoogle() {
     return this.popup(new this.fb!.GoogleAuthProvider());
-  }
-
-  signInWithFacebook() {
-    return this.popup(new this.fb!.FacebookAuthProvider());
   }
 
   /**
@@ -195,14 +190,10 @@ export class Auth {
   }
 
   /** Attaches another login to the signed-in user. */
-  async link(provider: 'google.com' | 'facebook.com') {
+  async linkGoogle() {
     const user = this.auth?.currentUser;
     if (!user) return;
-    const p =
-      provider === 'google.com'
-        ? new this.fb!.GoogleAuthProvider()
-        : new this.fb!.FacebookAuthProvider();
-    await this.fb!.linkWithPopup(user, p);
+    await this.fb!.linkWithPopup(user, new this.fb!.GoogleAuthProvider());
     this.providers.set(providerIds(user));
   }
 
@@ -269,11 +260,7 @@ export class Auth {
     } catch (error) {
       const e = error as FirebaseError & { customData?: { email?: string } };
       if (e.code !== 'auth/account-exists-with-different-credential') throw error;
-      const fromError =
-        provider instanceof this.fb!.FacebookAuthProvider
-          ? this.fb!.FacebookAuthProvider.credentialFromError(e)
-          : this.fb!.GoogleAuthProvider.credentialFromError(e);
-      this.pendingCredential = fromError;
+      this.pendingCredential = this.fb!.GoogleAuthProvider.credentialFromError(e);
       this.linkPending.set({
         email: e.customData?.email ?? '',
         provider: provider.providerId as ProviderId,
@@ -364,7 +351,7 @@ export class Auth {
 function providerIds(user: User): ProviderId[] {
   return user.providerData
     .map((p) => p.providerId)
-    .filter((id): id is ProviderId => ['google.com', 'facebook.com', 'password'].includes(id));
+    .filter((id): id is ProviderId => ['google.com', 'password'].includes(id));
 }
 
 /** Maps a Firebase error to a key of the sign-in error texts. */
