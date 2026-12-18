@@ -36,7 +36,11 @@ type NavLabel = 'overview' | 'portfolio' | 'accounts' | 'home' | 'future';
   ],
   templateUrl: './planner-shell.html',
   styleUrl: './planner-shell.scss',
-  host: { class: 'planner' },
+  host: {
+    class: 'planner',
+    '(document:click)': 'closeMenuOutside($event)',
+    '(document:keydown.escape)': 'menuOpen.set(false)',
+  },
 })
 export class PlannerShell {
   protected readonly auth = inject(Auth);
@@ -61,6 +65,8 @@ export class PlannerShell {
   protected readonly removingDemo = signal(false);
   /** Shows the "Admin" menu item. The API answers 404 to everyone else. */
   protected readonly isAdmin = signal(false);
+  /** The phone app bar's menu (tools, admin, sign out). */
+  protected readonly menuOpen = signal(false);
   /** The page has scrolled under the phone app bar, which then shows its shadow. */
   protected readonly scrolled = signal(false);
 
@@ -100,6 +106,11 @@ export class PlannerShell {
       if (!this.router.url.startsWith('/planner/welcome'))
         void this.router.navigateByUrl('/planner/welcome');
     });
+  }
+
+  protected closeMenuOutside(event: Event) {
+    if (this.menuOpen() && !(event.target as Element | null)?.closest?.('.appmenu'))
+      this.menuOpen.set(false);
   }
 
   protected async removeDemo() {

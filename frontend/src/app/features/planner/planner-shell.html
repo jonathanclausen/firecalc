@@ -42,6 +42,12 @@
               d="M3 19.5c.6-3.3 3-5.5 6-5.5s5.4 2.2 6 5.5M16 5.5a3.5 3.5 0 0 1 0 6.5M18 14.5c1.6.8 2.7 2.7 3 5"
             />
           }
+          @case ('menu') {
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          }
+          @case ('chevron') {
+            <path d="M9 6l6 6-6 6" />
+          }
           @case ('signOut') {
             <path
               d="M14 4h3.5A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5H14M10 8l-4 4 4 4M6 12h10"
@@ -128,54 +134,79 @@
           <app-brand-mark />
           <app-brand-name />
         </a>
-        <div class="appbar__actions">
-          <app-lang-switch />
-          @if (isAdmin()) {
-            <a
-              class="icon-button"
-              routerLink="/planner/admin"
-              [title]="t.admin.nav"
-              [attr.aria-label]="t.admin.nav"
-            >
-              <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'admin' }" />
-            </a>
-          }
-          <a
-            class="icon-button avatar-button"
-            routerLink="/planner/account"
-            [title]="t.account"
-            [attr.aria-label]="t.account"
-          >
-            <span class="avatar" aria-hidden="true">{{ initial() }}</span>
-          </a>
-          <a
-            class="icon-button"
-            routerLink="/planner/tax"
-            routerLinkActive="active"
-            [title]="t.taxPage.nav(taxYear)"
-            [attr.aria-label]="t.taxPage.nav(taxYear)"
-          >
-            <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'tax' }" />
-          </a>
-          <a
-            class="icon-button"
-            routerLink="/compound-interest"
-            [title]="i18n.t().nav.compoundInterest"
-            [attr.aria-label]="i18n.t().nav.compoundInterest"
-          >
-            <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'calculator' }" />
-          </a>
+        <div class="appbar__actions appmenu">
           <button
             type="button"
-            class="icon-button"
-            [title]="t.signOut"
-            [attr.aria-label]="t.signOut"
-            (click)="auth.signOut()"
+            class="menu-trigger"
+            [class.active]="menuOpen()"
+            [title]="t.menu"
+            [attr.aria-label]="t.menu"
+            aria-haspopup="true"
+            [attr.aria-expanded]="menuOpen()"
+            (click)="menuOpen.set(!menuOpen())"
           >
-            <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'signOut' }" />
+            <span class="avatar" aria-hidden="true">{{ initial() }}</span>
+            <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'menu' }" />
           </button>
         </div>
       </header>
+
+      <div class="appmenu appmenu--layer">
+        @if (menuOpen()) {
+          <div class="sheet-backdrop" aria-hidden="true" (click)="menuOpen.set(false)"></div>
+          <div class="appmenu__panel">
+            <span class="sheet-handle" aria-hidden="true"></span>
+            <a class="appmenu__profile" routerLink="/planner/account" (click)="menuOpen.set(false)">
+              <span class="avatar avatar--lg" aria-hidden="true">{{ initial() }}</span>
+              <span class="user__text">
+                @if (auth.user()?.name; as name) {
+                  <strong>{{ name }}</strong>
+                }
+                <span>{{ auth.user()?.email }}</span>
+              </span>
+              <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'chevron' }" />
+            </a>
+
+            <p class="appmenu__heading">{{ t.tools }}</p>
+            <nav class="appmenu__tools" [attr.aria-label]="t.tools" (click)="menuOpen.set(false)">
+              <a routerLink="/planner/welcome" routerLinkActive="active">
+                <span class="tool-icon">
+                  <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'guide' }" />
+                </span>
+                {{ t.guide }}
+              </a>
+              <a routerLink="/planner/tax" routerLinkActive="active">
+                <span class="tool-icon">
+                  <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'tax' }" />
+                </span>
+                {{ t.taxPage.nav(taxYear) }}
+              </a>
+              <a routerLink="/compound-interest">
+                <span class="tool-icon">
+                  <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'calculator' }" />
+                </span>
+                {{ i18n.t().nav.compoundInterest }}
+              </a>
+              @if (isAdmin()) {
+                <a routerLink="/planner/admin" routerLinkActive="active">
+                  <span class="tool-icon">
+                    <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'admin' }" />
+                  </span>
+                  {{ t.admin.nav }}
+                </a>
+              }
+            </nav>
+
+            <div class="appmenu__footer">
+              <app-lang-switch />
+              <button type="button" class="appmenu__signout" (click)="auth.signOut()">
+                <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'signOut' }" />
+                {{ t.signOut }}
+              </button>
+            </div>
+          </div>
+        }
+      </div>
 
       <div class="app__main">
         @if (prices.fetching()) {
