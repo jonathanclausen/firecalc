@@ -86,7 +86,7 @@ public class PlannerTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var other = await CreateAccount(NewOwner(), "Not mine", "cash");
         var client = NewOwner();
         var mine = await CreateAccount(client, "Mine", "cash");
-        var tomorrow = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1);
+        var tomorrow = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(2);
 
         Assert.Equal(HttpStatusCode.NotFound, (await client.PutAsJsonAsync($"/api/accounts/{other}/balances", new { date = "2026-01-01", balance = 1m })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"/api/accounts/{mine}/balances", new { date = "2026-01-01", balance = -1m })).StatusCode);

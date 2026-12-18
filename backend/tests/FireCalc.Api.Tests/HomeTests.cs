@@ -40,6 +40,18 @@ public class HomeTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task A_value_dated_today_in_the_browser_is_saved_even_when_it_is_still_yesterday_in_utc()
+    {
+        // Just after midnight in Denmark the browser's today is tomorrow in UTC.
+        var client = NewOwner();
+        var created = await client.PostAsJsonAsync("/api/homes", new { name = "Huset" });
+        var home = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString();
+        var localToday = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(14));
+        Assert.Equal(HttpStatusCode.OK,
+            (await client.PutAsJsonAsync($"/api/homes/{home}/values", new { date = localToday, value = 1m })).StatusCode);
+    }
+
+    [Fact]
     public async Task A_home_keeps_its_values_and_loans_and_works_out_what_is_owed_today()
     {
         var client = NewOwner();
@@ -51,7 +63,7 @@ public class HomeTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         await client.PutAsJsonAsync($"/api/homes/{home}/values", new { date = today.AddMonths(-6), value = 4000000m });
         await client.PutAsJsonAsync($"/api/homes/{home}/values", new { date = today.AddMonths(-1), value = 4200000m });
-        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"/api/homes/{home}/values", new { date = today.AddDays(1), value = 1m })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"/api/homes/{home}/values", new { date = today.AddDays(2), value = 1m })).StatusCode);
         Assert.Equal(2, (await client.GetFromJsonAsync<JsonElement>($"/api/homes/{home}/values")).GetArrayLength());
 
         var loan = await client.PostAsJsonAsync($"/api/homes/{home}/loans",
