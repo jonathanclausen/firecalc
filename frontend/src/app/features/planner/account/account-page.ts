@@ -20,7 +20,7 @@ export class AccountPage {
   protected readonly install = inject(AppInstall);
   protected readonly busy = signal(false);
   protected readonly error = signal<AuthErrorKey | null>(null);
-  protected readonly all = ['google.com', 'facebook.com', 'password'] as const;
+  protected readonly all = ['google.com', 'password'] as const;
 
   private readonly api = inject(PlannerApi);
   protected readonly connections = httpResource<AppConnection[]>(() => '/api/oauth/connections');
@@ -50,8 +50,8 @@ export class AccountPage {
     return this.i18n.date(timestamp.slice(0, 10));
   }
 
-  protected link(provider: 'google.com' | 'facebook.com') {
-    return this.run(() => this.auth.link(provider));
+  protected linkGoogle() {
+    return this.run(() => this.auth.linkGoogle());
   }
 
   protected remove() {

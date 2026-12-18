@@ -86,7 +86,16 @@ h1 + p {
   font-size: 0.8125rem;
 }
 
+.hint {
+  margin: -4px 0 0;
+  text-align: center;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
 .switch {
+  line-height: 1.9;
+
   margin: 6px 0 0;
   text-align: center;
   font-size: 0.875rem;

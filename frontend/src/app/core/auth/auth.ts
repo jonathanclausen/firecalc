@@ -1,15 +1,22 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import type { FirebaseError } from 'firebase/app';
 import type { Auth as FirebaseAuth, AuthCredential, AuthProvider, User } from 'firebase/auth';
 import { firstValueFrom } from 'rxjs';
 import { Me } from '../api/planner-api';
 import { I18n } from '../i18n/i18n';
+import { readStorage, removeStorage, writeStorage } from '../storage';
+
+/** The email a sign-in link was sent to, so opening the link in this browser needs no typing. */
+const LINK_EMAIL_KEY = 'firecalc.emailForSignIn';
+/** Query parameters Firebase adds to a sign-in link; removed from the address once used. */
+const LINK_PARAMS = ['apiKey', 'oobCode', 'mode', 'lang', 'continueUrl', 'tenantId'];
 
 export type AuthState =
   'loading' | 'unconfigured' | 'signedOut' | 'verifyEmail' | 'denied' | 'signedIn';
 
-export type ProviderId = 'google.com' | 'facebook.com' | 'password';
+export type ProviderId = 'google.com' | 'password';
 
 /** Firebase's public web config, served by the Node server from its environment. */
 interface FirebaseConfig {
@@ -21,7 +28,7 @@ interface FirebaseConfig {
 type FirebaseAuthModule = typeof import('firebase/auth');
 
 /**
- * Sign-in through Firebase Authentication: Google, Facebook, or email and password. Firebase keeps
+ * Sign-in through Firebase Authentication: Google, an emailed sign-in link, or email and password. Firebase keeps
  * one user per email, so the different logins of one person share an id, refreshes the ID token
  * itself and sends the verification and password-reset emails. The API checks the token and,
  * unless sign-up is open, the allow-list.
@@ -30,6 +37,7 @@ type FirebaseAuthModule = typeof import('firebase/auth');
 export class Auth {
   private readonly http = inject(HttpClient);
   private readonly i18n = inject(I18n);
+  private readonly router = inject(Router);
 
   readonly state = signal<AuthState>('loading');
   readonly user = signal<Me | null>(null);
@@ -44,11 +52,20 @@ export class Auth {
   /** Logins attached to the signed-in user. */
   readonly providers = signal<ProviderId[]>([]);
   /**
-   * Set when a Google or Facebook login found an account with the same email made another way.
+   * Set when a Google login found an account with the same email made another way.
    * Firebase only joins them once the person proves the existing login, so we remember the new
    * credential and link it after their next successful sign-in.
    */
   readonly linkPending = signal<{ email: string; provider: ProviderId } | null>(null);
+
+  /**
+   * Set when a sign-in link was opened in a browser that didn't ask for it (another device, say),
+   * so we don't know which email it was for. Firebase needs the email to finish, so the sign-in
+   * panel asks for it.
+   */
+  readonly linkNeedsEmail = signal(false);
+  /** The error from opening a sign-in link (used or expired), shown by the sign-in panel. */
+  readonly linkError = signal<unknown>(null);
 
   private auth: FirebaseAuth | null = null;
   private fb: FirebaseAuthModule | null = null;
@@ -92,14 +109,43 @@ export class Auth {
       fb.connectAuthEmulator(this.auth, config.authEmulator, { disableWarnings: true });
     }
     fb.onAuthStateChanged(this.auth, (user) => void this.onUser(user));
+    await this.handleSignInLink();
   }
 
   signInWithGoogle() {
     return this.popup(new this.fb!.GoogleAuthProvider());
   }
 
-  signInWithFacebook() {
-    return this.popup(new this.fb!.FacebookAuthProvider());
+  /**
+   * Emails a link that signs the person in when opened: no password. It creates the account if the
+   * email is new, and signs in to the existing one (whatever its other logins) if not, because
+   * opening the link proves the email is theirs. The link comes back to the page it was asked for
+   * on, so an app approval or a deep link carries on afterwards.
+   */
+  async sendSignInLink(email: string) {
+    this.setLanguage();
+    const address = email.trim();
+    const url = new URL(window.location.href);
+    for (const p of LINK_PARAMS) url.searchParams.delete(p);
+    await this.fb!.sendSignInLinkToEmail(this.auth!, address, {
+      url: url.toString(),
+      handleCodeInApp: true,
+    });
+    writeStorage(LINK_EMAIL_KEY, address);
+  }
+
+  /** Finishes a link opened in another browser, once the person has typed the email it went to. */
+  async completeSignInLink(email: string) {
+    await this.fb!.signInWithEmailLink(this.auth!, email.trim(), window.location.href);
+    this.linkNeedsEmail.set(false);
+    removeStorage(LINK_EMAIL_KEY);
+    this.dropLinkParams();
+  }
+
+  /** Gives up on a link that needs the email, and leaves the normal sign-in page. */
+  cancelSignInLink() {
+    this.linkNeedsEmail.set(false);
+    this.dropLinkParams();
   }
 
   async signInWithPassword(email: string, password: string) {
@@ -144,14 +190,10 @@ export class Auth {
   }
 
   /** Attaches another login to the signed-in user. */
-  async link(provider: 'google.com' | 'facebook.com') {
+  async linkGoogle() {
     const user = this.auth?.currentUser;
     if (!user) return;
-    const p =
-      provider === 'google.com'
-        ? new this.fb!.GoogleAuthProvider()
-        : new this.fb!.FacebookAuthProvider();
-    await this.fb!.linkWithPopup(user, p);
+    await this.fb!.linkWithPopup(user, new this.fb!.GoogleAuthProvider());
     this.providers.set(providerIds(user));
   }
 
@@ -184,6 +226,33 @@ export class Auth {
     if (this.state() === 'signedIn') void this.signOut();
   }
 
+  /** Signs in from the link in the email, when this page is that link. */
+  private async handleSignInLink() {
+    const href = window.location.href;
+    if (!this.fb!.isSignInWithEmailLink(this.auth!, href)) return;
+    const email = readStorage(LINK_EMAIL_KEY);
+    if (!email) {
+      this.linkNeedsEmail.set(true);
+      return;
+    }
+    try {
+      await this.fb!.signInWithEmailLink(this.auth!, email, href);
+      removeStorage(LINK_EMAIL_KEY);
+    } catch (error) {
+      // Used or expired: the sign-in page says so and offers a new link.
+      this.linkError.set(error);
+    }
+    this.dropLinkParams();
+  }
+
+  /** Removes the one-time code from the address bar and history. */
+  private dropLinkParams() {
+    const url = new URL(window.location.href);
+    if (!LINK_PARAMS.some((p) => url.searchParams.has(p))) return;
+    for (const p of LINK_PARAMS) url.searchParams.delete(p);
+    void this.router.navigateByUrl(url.pathname + url.search + url.hash, { replaceUrl: true });
+  }
+
   private async popup(provider: AuthProvider) {
     this.setLanguage();
     try {
@@ -191,11 +260,7 @@ export class Auth {
     } catch (error) {
       const e = error as FirebaseError & { customData?: { email?: string } };
       if (e.code !== 'auth/account-exists-with-different-credential') throw error;
-      const fromError =
-        provider instanceof this.fb!.FacebookAuthProvider
-          ? this.fb!.FacebookAuthProvider.credentialFromError(e)
-          : this.fb!.GoogleAuthProvider.credentialFromError(e);
-      this.pendingCredential = fromError;
+      this.pendingCredential = this.fb!.GoogleAuthProvider.credentialFromError(e);
       this.linkPending.set({
         email: e.customData?.email ?? '',
         provider: provider.providerId as ProviderId,
@@ -286,7 +351,7 @@ export class Auth {
 function providerIds(user: User): ProviderId[] {
   return user.providerData
     .map((p) => p.providerId)
-    .filter((id): id is ProviderId => ['google.com', 'facebook.com', 'password'].includes(id));
+    .filter((id): id is ProviderId => ['google.com', 'password'].includes(id));
 }
 
 /** Maps a Firebase error to a key of the sign-in error texts. */
@@ -317,6 +382,11 @@ export function authErrorKey(error: unknown): AuthErrorKey | null {
       return 'linkedElsewhere';
     case 'auth/requires-recent-login':
       return 'recentLogin';
+    case 'auth/invalid-action-code':
+    case 'auth/expired-action-code':
+      return 'linkExpired';
+    case 'auth/operation-not-allowed':
+      return 'linkDisabled';
     default:
       return 'generic';
   }
@@ -331,4 +401,6 @@ export type AuthErrorKey =
   | 'popupBlocked'
   | 'linkedElsewhere'
   | 'recentLogin'
+  | 'linkExpired'
+  | 'linkDisabled'
   | 'generic';

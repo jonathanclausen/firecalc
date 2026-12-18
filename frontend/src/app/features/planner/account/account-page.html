@@ -29,7 +29,12 @@
           @if (linked) {
             <span class="badge">{{ a.linked }}</span>
           } @else if (id !== 'password') {
-            <button type="button" class="btn btn--secondary" [disabled]="busy()" (click)="link(id)">
+            <button
+              type="button"
+              class="btn btn--secondary"
+              [disabled]="busy()"
+              (click)="linkGoogle()"
+            >
               {{ a.link }}
             </button>
           }
