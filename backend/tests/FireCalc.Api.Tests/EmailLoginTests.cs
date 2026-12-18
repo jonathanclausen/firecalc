@@ -22,6 +22,7 @@ public partial class EmailLoginTests(EmailLoginTests.Factory factory) : IClassFi
         {
             base.ConfigureWebHost(builder);
             builder.UseSetting("Email:SmtpHost", "smtp.example.com");
+            builder.UseSetting("Email:From", "Stonks <login@example.com>");
             builder.UseSetting("RateLimit:EmailCodeSend", "1000");
             builder.UseSetting("RateLimit:EmailCodeVerify", "1000");
             builder.ConfigureTestServices(services =>
