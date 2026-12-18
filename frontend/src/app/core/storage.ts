@@ -25,3 +25,11 @@ export function readJson<T>(key: string): Partial<T> | null {
     return null;
   }
 }
+
+export function removeStorage(key: string) {
+  try {
+    globalThis.localStorage?.removeItem(key);
+  } catch {
+    // Nothing to clean up then.
+  }
+}

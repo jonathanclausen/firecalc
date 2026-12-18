@@ -77,15 +77,15 @@ Production is also served at `https://okonomi.concensur.dk` through a Cloud Run 
 
 ## Sign-in (Firebase)
 
-People sign in with Google, Facebook, or email and password through Firebase Authentication in the same Google Cloud project. Firebase sends the verification and password-reset emails and keeps one user per email address, so the different logins of one person reach the same data. It is free for this kind of sign-in (no SMS).
+People sign in with Google, Facebook, an emailed sign-in link, or email and password through Firebase Authentication in the same Google Cloud project. Firebase sends the verification and password-reset emails and keeps one user per email address, so the different logins of one person reach the same data. It is free for this kind of sign-in (no SMS).
 
 1. **Add Firebase to the project.** At [console.firebase.google.com](https://console.firebase.google.com), choose *Create a project* > *Add Firebase to Google Cloud project* and pick `firecalc-510316`. Analytics isn't needed.
 2. **Turn on the logins.** *Build > Authentication > Get started*, then on *Sign-in method*:
-   - *Email/Password*: enable the first switch only (not "Email link").
+   - *Email/Password*: enable both switches, *Email/Password* and *Email link (passwordless sign-in)*. The link signs people in without a password; it returns to the page it was asked for on, so that page's domain must be under *Authorized domains*.
    - *Google*: enable and pick your support email.
    - *Facebook*: enable and paste the App ID and App secret from step 4. Copy the *OAuth redirect URI* it shows.
 3. **Settings.** On Authentication's *Settings* tab:
-   - *Authorized domains*: add `firecalc-web-42634988358.europe-west1.run.app` and `firecalc-web-preview-42634988358.europe-west1.run.app`.
+   - *Authorized domains*: add `okonomi.concensur.dk`, `firecalc-web-42634988358.europe-west1.run.app` and `firecalc-web-preview-42634988358.europe-west1.run.app`.
    - *User account linking*: keep *Link accounts that use the same email*.
 4. **Facebook app.** At [developers.facebook.com/apps](https://developers.facebook.com/apps), *Create app* with the use case *Authenticate and request data from users with Facebook Login*. Under *Facebook Login > Settings*, put the redirect URI from step 2 in *Valid OAuth Redirect URIs*. *App settings > Basic* has the App ID and secret. While the app is unpublished only people with a role on it can sign in with Facebook; publishing needs a privacy policy URL and a data deletion URL.
 5. **Web config.** *Project settings > General > Your apps > Add app > Web*, name it FireCalc (no Hosting). Copy `apiKey` from the config it shows and add it in GitHub as the repository variable `FIREBASE_API_KEY`. The key is public; it only names the project.
