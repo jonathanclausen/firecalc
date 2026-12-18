@@ -15,6 +15,8 @@ const HEIGHT = 240;
 const PAD = { top: 12, right: 16, bottom: 28, left: 60 };
 /** With the y-axis labels drawn inside the plot, the lines run edge to edge. */
 const INSIDE_PAD = { top: 12, right: 0, bottom: 28, left: 0 };
+/** How far in from each edge a touch on an edge-to-edge chart reaches the first or last point. */
+const TOUCH_INSET = 28;
 const DAY = 86_400_000;
 /** Minimum horizontal room per x-axis date label. */
 const LABEL_SPACING = 84;
@@ -235,7 +237,13 @@ export class LineChart {
     const rect = svg.getBoundingClientRect();
     const px = (event.clientX - rect.left) * (this.width() / rect.width);
     const [min, max] = this.domain();
-    const t = min + ((px - this.pad.left) / this.innerWidth()) * (max - min);
+    // Edge to edge a finger can't reach the outermost pixels, so the last (and first) days get a
+    // margin: the touch area just inside each edge maps to the end of the line.
+    const inset = this.axisInside() ? TOUCH_INSET : 0;
+    const left = this.pad.left + inset;
+    const span = Math.max(1, this.innerWidth() - 2 * inset);
+    const frac = Math.min(1, Math.max(0, (px - left) / span));
+    const t = min + frac * (max - min);
     const best = this.nearest(t);
     this.hoverIndex.set(best);
   }
