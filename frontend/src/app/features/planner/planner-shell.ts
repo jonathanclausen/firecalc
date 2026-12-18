@@ -17,6 +17,7 @@ import { I18n } from '../../core/i18n/i18n';
 import { BrandMark } from '../../shared/brand-mark';
 import { BrandName } from '../../shared/brand-name';
 import { LangSwitch } from '../../shared/lang-switch';
+import { InstallBanner } from './install-banner';
 import { SignInPanel } from './sign-in/sign-in-panel';
 
 type NavLabel = 'overview' | 'portfolio' | 'accounts' | 'home' | 'future';
@@ -33,6 +34,7 @@ type NavLabel = 'overview' | 'portfolio' | 'accounts' | 'home' | 'future';
     BrandName,
     LangSwitch,
     SignInPanel,
+    InstallBanner,
   ],
   templateUrl: './planner-shell.html',
   styleUrl: './planner-shell.scss',
