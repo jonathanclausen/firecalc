@@ -17,29 +17,28 @@
   <p class="muted">{{ a.loginsHint }}</p>
   <ul class="logins">
     @for (id of all; track id) {
-      @let linked = auth.providers().includes(id);
-      @if (linked || id !== 'password') {
-        <li>
-          <span>
-            <strong>{{ a.providers[id] }}</strong>
-            @if (id === 'password' || linked) {
-              <small>{{ auth.user()?.email }}</small>
-            }
-          </span>
+      <!-- Email always works: a code can be sent to it whatever other logins exist. -->
+      @let linked = id === 'password' || auth.providers().includes(id);
+      <li>
+        <span>
+          <strong>{{ a.providers[id] }}</strong>
           @if (linked) {
-            <span class="badge">{{ a.linked }}</span>
-          } @else if (id !== 'password') {
-            <button
-              type="button"
-              class="btn btn--secondary"
-              [disabled]="busy()"
-              (click)="linkGoogle()"
-            >
-              {{ a.link }}
-            </button>
+            <small>{{ auth.user()?.email }}</small>
           }
-        </li>
-      }
+        </span>
+        @if (linked) {
+          <span class="badge">{{ a.linked }}</span>
+        } @else {
+          <button
+            type="button"
+            class="btn btn--secondary"
+            [disabled]="busy()"
+            (click)="linkGoogle()"
+          >
+            {{ a.link }}
+          </button>
+        }
+      </li>
     }
   </ul>
 </section>

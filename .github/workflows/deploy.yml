@@ -97,6 +97,11 @@ jobs:
           ALLOWED_EMAILS: ${{ secrets.ALLOWED_EMAILS }}
           # Who sees the admin page. Falls back to the allow-list until its own secret is set.
           ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS || secrets.ALLOWED_EMAILS }}
+          # Sign-in codes by email (deploy/setup-email-login.sh). Off until SMTP_HOST is set.
+          SMTP_HOST: ${{ vars.SMTP_HOST }}
+          SMTP_PORT: ${{ vars.SMTP_PORT || '587' }}
+          SMTP_USER: ${{ vars.SMTP_USER }}
+          SMTP_FROM: ${{ vars.SMTP_FROM }}
         run: |
           # One Auth__AllowedEmails__<n> variable per comma-separated address.
           # Monitoring__RequestLog: one log line per request, read by the latency metric (deploy/setup-monitoring.sh).
@@ -111,6 +116,11 @@ jobs:
             vars="$vars;Auth__AdminEmails__$i=$email"
             i=$((i + 1))
           done
+          secrets="ConnectionStrings__Default=firecalc-db$SUFFIX:latest"
+          if [ -n "$SMTP_HOST" ]; then
+            vars="$vars;Email__SmtpHost=$SMTP_HOST;Email__SmtpPort=$SMTP_PORT;Email__SmtpUser=$SMTP_USER;Email__From=$SMTP_FROM"
+            secrets="$secrets,Email__SmtpPassword=firecalc-smtp:latest"
+          fi
           # Private: only the web service's identity may call it.
           gcloud run deploy "firecalc-api$SUFFIX" \
             --image="$API_IMAGE" \
@@ -118,7 +128,7 @@ jobs:
             --service-account="firecalc-api$SUFFIX@$PROJECT_ID.iam.gserviceaccount.com" \
             --no-allow-unauthenticated \
             --set-env-vars="^;^$vars" \
-            --set-secrets="ConnectionStrings__Default=firecalc-db$SUFFIX:latest" \
+            --set-secrets="$secrets" \
             --min-instances=0 --max-instances=1 \
             --cpu=1 --memory=512Mi --cpu-boost \
             --quiet

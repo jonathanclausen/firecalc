@@ -5,7 +5,7 @@ accounts, dated balance snapshots and a FIRE goal. The design is in the project 
 
 ## Sign-in and access
 
-The frontend signs in with Firebase Authentication (Google, an emailed sign-in link, or email and password) and sends the
+The frontend signs in with Firebase Authentication (Google, a code sent by email, or email and password) and sends the
 Firebase ID token as `Authorization: Bearer <token>`. The API validates it against Firebase's keys for
 `Auth:FirebaseProjectId` and requires a verified email. With `Auth:OpenSignUp` anyone with a verified email
 gets in; otherwise only `Auth:AllowedEmails` (empty means nobody). Firebase keeps one user per email, so

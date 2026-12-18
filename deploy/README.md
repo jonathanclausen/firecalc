@@ -77,11 +77,11 @@ Production is also served at `https://okonomi.concensur.dk` through a Cloud Run 
 
 ## Sign-in (Firebase)
 
-People sign in with Google, an emailed sign-in link, or email and password through Firebase Authentication in the same Google Cloud project. Firebase sends the verification and password-reset emails and keeps one user per email address, so the different logins of one person reach the same data. It is free for this kind of sign-in (no SMS).
+People sign in with Google, a code sent by email, or email and password through Firebase Authentication in the same Google Cloud project. Firebase sends the verification and password-reset emails and keeps one user per email address, so the different logins of one person reach the same data. It is free for this kind of sign-in (no SMS).
 
 1. **Add Firebase to the project.** At [console.firebase.google.com](https://console.firebase.google.com), choose *Create a project* > *Add Firebase to Google Cloud project* and pick `firecalc-510316`. Analytics isn't needed.
 2. **Turn on the logins.** *Build > Authentication > Get started*, then on *Sign-in method*:
-   - *Email/Password*: enable both switches, *Email/Password* and *Email link (passwordless sign-in)*. The link signs people in without a password; it returns to the page it was asked for on, so that page's domain must be under *Authorized domains*.
+   - *Email/Password*: enable the first switch. *Email link* isn't used: sign-in codes come from the API (step 6).
    - *Google*: enable and pick your support email.
    - *Facebook*: not used (removed 2026-12). Leave it disabled.
 3. **Settings.** On Authentication's *Settings* tab:
@@ -89,6 +89,11 @@ People sign in with Google, an emailed sign-in link, or email and password throu
    - *User account linking*: keep *Link accounts that use the same email*.
 4. **Web config.** *Project settings > General > Your apps > Add app > Web*, name it FireCalc (no Hosting). Copy `apiKey` from the config it shows and add it in GitHub as the repository variable `FIREBASE_API_KEY`. The key is public; it only names the project.
 5. **Who gets in.** Anyone with a verified email can sign up. To close sign-up again, set the repository variable `OPEN_SIGNUP` to `false`; then only the addresses in the `ALLOWED_EMAILS` secret get in. Re-run the Deploy workflow after changing either variable.
+
+6. **Sign-in codes by email.** The API emails a six-digit code (and a link with it) and swaps a right code for a Firebase custom token. A typed code works in the installed app on iPhone, where links from mail always open in Safari. It needs a mail account to send from, for example `login@concensur.dk` at Simply.com:
+   - Run `bash deploy/setup-email-login.sh firecalc-510316` in Cloud Shell. It lets the API services manage Firebase users and sign custom tokens as themselves (no key files), and stores the mail account's password as the secret `firecalc-smtp`.
+   - Add the GitHub repository variables `SMTP_HOST` (Simply: `smtp.simply.com`), `SMTP_USER` (the full address), `SMTP_FROM` (for example `Stonks <login@concensur.dk>`) and, if not 587, `SMTP_PORT`. Then run the Deploy workflow.
+   - Until `SMTP_HOST` is set, the sign-in page offers Google and password only.
 
 Existing data carries over: the first time someone signs in through Firebase with a verified email that already has a FireCalc user, that user is taken over.
 

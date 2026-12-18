@@ -53,6 +53,11 @@ builder.Services.AddFirebaseAuth(builder.Configuration);
 builder.Services.AddSingleton<AdminAccess>();
 builder.Services.AddSingleton<LastSeenThrottle>();
 
+// Sign-in codes by email (Auth/EmailLogin): sent over SMTP, exchanged for a Firebase custom token.
+builder.Services.AddSingleton(builder.Configuration.GetSection("Email").Get<EmailOptions>() ?? new EmailOptions());
+builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
+builder.Services.AddHttpClient<IFirebaseAdmin, FirebaseRestAdmin>(c => c.Timeout = TimeSpan.FromSeconds(15));
+
 // MCP: apps such as Claude connect at /mcp with a token from the OAuth endpoints (see Mcp/).
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddAuthentication()
@@ -73,6 +78,8 @@ builder.Services.AddMcpServer(o =>
 // passes the caller's address on (see ClientAddress); one busy caller can't block everyone else's logins.
 var registerLimit = builder.Configuration.GetValue("RateLimit:OAuthRegister", 10);
 var tokenLimit = builder.Configuration.GetValue("RateLimit:OAuthToken", 30);
+var codeSendLimit = builder.Configuration.GetValue("RateLimit:EmailCodeSend", 10);
+var codeVerifyLimit = builder.Configuration.GetValue("RateLimit:EmailCodeVerify", 20);
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -80,6 +87,10 @@ builder.Services.AddRateLimiter(o =>
         ClientAddress.Of(http), _ => new FixedWindowRateLimiterOptions { PermitLimit = registerLimit, Window = TimeSpan.FromMinutes(10) }));
     o.AddPolicy(OAuthEndpoints.TokenRateLimit, http => RateLimitPartition.GetFixedWindowLimiter(
         ClientAddress.Of(http), _ => new FixedWindowRateLimiterOptions { PermitLimit = tokenLimit, Window = TimeSpan.FromMinutes(1) }));
+    o.AddPolicy(EmailLogin.SendRateLimit, http => RateLimitPartition.GetFixedWindowLimiter(
+        ClientAddress.Of(http), _ => new FixedWindowRateLimiterOptions { PermitLimit = codeSendLimit, Window = TimeSpan.FromMinutes(10) }));
+    o.AddPolicy(EmailLogin.VerifyRateLimit, http => RateLimitPartition.GetFixedWindowLimiter(
+        ClientAddress.Of(http), _ => new FixedWindowRateLimiterOptions { PermitLimit = codeVerifyLimit, Window = TimeSpan.FromMinutes(10) }));
 });
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
@@ -117,6 +128,8 @@ app.MapGet("/api/warmup", async (FireCalcDbContext db, IOptionsMonitor<JwtBearer
     try { await keys; } catch { /* the first real token check tries again */ }
     return Results.NoContent();
 });
+
+app.MapEmailLoginEndpoints();
 
 var api = app.MapGroup("/api").RequireAuthorization(AuthSetup.OwnerPolicy).AddEndpointFilter<LastSeenFilter>();
 api.MapMeEndpoints();

@@ -86,6 +86,37 @@ namespace FireCalc.Api.Data.Migrations
                     b.ToTable("AccountBalances", (string)null);
                 });
 
+            modelBuilder.Entity("FireCalc.Api.Data.EmailLoginCode", b =>
+                {
+                    b.Property<string>("Email")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("SentInWindow")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("WindowStart")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Email");
+
+                    b.ToTable("EmailLoginCodes");
+                });
+
             modelBuilder.Entity("FireCalc.Api.Data.FxRate", b =>
                 {
                     b.Property<string>("Currency")

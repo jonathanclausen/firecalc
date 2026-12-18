@@ -392,3 +392,21 @@ public class TaxSettings
     /// <summary>The marginal rate on positive kapitalindkomst, which depends on the rest of the person's income.</summary>
     public decimal CapitalIncomeRatePct { get; set; } = FireCalc.Api.Tax.TaxRules.DefaultCapitalIncomeRatePct;
 }
+
+/// <summary>
+/// A sign-in code emailed to someone (see Auth/EmailLogin). One row per email: asking again replaces the code.
+/// The code itself is only in the email; the row keeps its hash.
+/// </summary>
+public class EmailLoginCode
+{
+    /// <summary>Lower-cased.</summary>
+    public required string Email { get; set; }
+    public required string CodeHash { get; set; }
+    public DateTimeOffset ExpiresAt { get; set; }
+    /// <summary>Wrong guesses against the current code; it stops working at the limit.</summary>
+    public int Attempts { get; set; }
+    public DateTimeOffset SentAt { get; set; }
+    /// <summary>Emails sent since <see cref="WindowStart"/>, to cap how many one address gets an hour.</summary>
+    public int SentInWindow { get; set; }
+    public DateTimeOffset WindowStart { get; set; }
+}

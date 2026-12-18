@@ -26,9 +26,17 @@ public class FireCalcDbContext(DbContextOptions<FireCalcDbContext> options) : Db
     public DbSet<PositiveListEntry> PositiveListEntries => Set<PositiveListEntry>();
     public DbSet<PositiveListImport> PositiveListImports => Set<PositiveListImport>();
     public DbSet<TaxSettings> TaxSettings => Set<TaxSettings>();
+    public DbSet<EmailLoginCode> EmailLoginCodes => Set<EmailLoginCode>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        b.Entity<EmailLoginCode>(e =>
+        {
+            e.HasKey(c => c.Email);
+            e.Property(c => c.Email).HasMaxLength(254);
+            e.Property(c => c.CodeHash).HasMaxLength(64);
+        });
+
         b.Entity<OAuthClient>(e =>
         {
             e.Property(c => c.Id).HasMaxLength(64);
