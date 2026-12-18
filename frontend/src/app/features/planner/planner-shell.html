@@ -235,6 +235,8 @@
         <p class="app__footer">{{ i18n.t().footer }}</p>
       </div>
 
+      <app-install-banner />
+
       <nav class="tabbar" [attr.aria-label]="t.tabs">
         @for (item of nav; track item.path) {
           <a
