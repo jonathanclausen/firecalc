@@ -8,7 +8,7 @@ import { PeriodPicker } from './period-picker';
 import { PortfolioPeriod, securityRows } from './portfolio-period';
 import { SecurityRowView } from './security-row';
 
-/** The "Udvikling" tab: the value now, its chart over the period, key figures and the biggest movers. */
+/** The "Udvikling" tab: the value now, its chart over the period, key figures and every position. */
 @Component({
   selector: 'app-development-tab',
   imports: [Skeleton, LineChart, PeriodPicker, SecurityRowView],
@@ -26,6 +26,7 @@ export class DevelopmentTab {
   readonly cash = input(0);
   readonly pricesAsOf = input<string | null>(null);
   readonly open = output<string>();
+  /** Opens the Papirer tab (heat map and account filter). */
   readonly seeAll = output<void>();
 
   protected readonly chart = signal<'value' | 'return'>('value');
@@ -46,10 +47,10 @@ export class DevelopmentTab {
     return h ? securityRows(h, null) : [];
   });
   protected readonly dividends = computed(() => this.rows().reduce((s, r) => s + r.dividends, 0));
-  /** The three securities that moved the most, up or down. */
-  protected readonly movers = computed(() =>
-    [...this.rows()].sort((a, b) => Math.abs(b.gain) - Math.abs(a.gain)).slice(0, 3),
-  );
+  /** Every position held at the end of the period, largest first. */
+  protected readonly held = computed(() => this.rows().filter((r) => !r.sold));
+  /** Sold during the period, so their gain still adds up. */
+  protected readonly sold = computed(() => this.rows().filter((r) => r.sold));
 
   protected money = (value: number, compact = false) =>
     this.currencySettings.format(value, { compact, currency: this.currency() });

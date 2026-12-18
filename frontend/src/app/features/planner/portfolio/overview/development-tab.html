@@ -91,13 +91,25 @@
   }
 </div>
 
-@if (movers().length > 0) {
+@if (held().length > 0) {
   <div class="section-head">
-    <h2>{{ h.movers }}</h2>
-    <button type="button" class="link-button" (click)="seeAll.emit()">{{ h.seeAll }} ›</button>
+    <h2>{{ h.positionsTitle(held().length) }}</h2>
+    <button type="button" class="link-button" (click)="seeAll.emit()">{{ p.tabs.securities }} ›</button>
   </div>
   <div class="list-group">
-    @for (r of movers(); track r.instrumentId) {
+    @for (r of held(); track r.instrumentId) {
+      <button type="button" class="list-item" (click)="open.emit(r.instrumentId)">
+        <app-security-row [row]="r" [currency]="currency()" />
+      </button>
+    }
+  </div>
+}
+@if (sold().length > 0) {
+  <div class="section-head">
+    <h2>{{ h.soldInPeriod }}</h2>
+  </div>
+  <div class="list-group">
+    @for (r of sold(); track r.instrumentId) {
       <button type="button" class="list-item" (click)="open.emit(r.instrumentId)">
         <app-security-row [row]="r" [currency]="currency()" />
       </button>
