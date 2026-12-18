@@ -1,6 +1,7 @@
 @let t = i18n.t().planner;
 @let p = t.portfolioPage;
 <section class="app-head">
+  <h1>{{ p.title }}</h1>
   <div class="app-head__actions">
     @if (hasInvestmentAccount()) {
       <a class="link-button" routerLink="/planner/portfolio/import">{{ p.importShort }}</a>
@@ -21,7 +22,6 @@
       </button>
     }
   </div>
-  <h1>{{ p.title }}</h1>
 </section>
 
 @if (failed()) {
