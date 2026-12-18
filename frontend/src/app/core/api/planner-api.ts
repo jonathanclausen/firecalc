@@ -387,6 +387,13 @@ export interface AccountPeriod {
   gain: number;
 }
 
+/** Today's portfolio value in 5-minute steps (for the "1d" chart). */
+export interface PortfolioIntraday {
+  currency: string;
+  previousClose: number;
+  points: { time: string; value: number }[];
+}
+
 export interface PortfolioHistory {
   currency: string;
   firstDate: string | null;

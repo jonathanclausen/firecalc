@@ -96,6 +96,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+.axis-label--inside {
+  /* Kept readable where a line runs behind it. */
+  paint-order: stroke;
+  stroke: var(--surface-page, var(--surface-card));
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
 .line {
   fill: none;
   stroke-width: 2;

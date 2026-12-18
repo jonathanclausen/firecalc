@@ -37,6 +37,7 @@ builder.Services.AddSingleton<PriceRefreshState>();
 builder.Services.AddScoped<PriceService>();
 builder.Services.AddScoped<PortfolioValuation>();
 builder.Services.AddScoped<PortfolioHistory>();
+builder.Services.AddScoped<PortfolioIntraday>();
 builder.Services.AddScoped<TransactionImport>();
 builder.Services.AddHttpClient<IPositiveListSource, SkatPositiveListSource>(c =>
 {

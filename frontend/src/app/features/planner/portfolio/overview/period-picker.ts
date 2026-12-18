@@ -76,9 +76,10 @@ import { PortfolioPeriod, RANGES } from './portfolio-period';
     }
     button {
       flex: 0 1 auto;
-      min-width: 40px;
+      min-width: 36px;
       min-height: 36px;
-      padding: 6px 10px;
+      padding: 6px 8px;
+      white-space: nowrap;
       border: 0;
       border-radius: 999px;
       background: transparent;

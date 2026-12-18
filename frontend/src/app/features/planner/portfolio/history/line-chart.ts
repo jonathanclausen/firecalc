@@ -13,6 +13,8 @@ import { niceStep } from '../../../../shared/chart-scale';
 
 const HEIGHT = 240;
 const PAD = { top: 12, right: 16, bottom: 28, left: 60 };
+/** With the y-axis labels drawn inside the plot, the lines run edge to edge. */
+const INSIDE_PAD = { top: 12, right: 0, bottom: 28, left: 0 };
 const DAY = 86_400_000;
 /** Minimum horizontal room per x-axis date label. */
 const LABEL_SPACING = 84;
@@ -52,6 +54,8 @@ export class LineChart {
   /** Dots on the first line, drawn at the nearest point to each date in the chart. */
   readonly marks = input<ChartMark[]>([]);
   /** Labels a point on the x-axis (short) and in the tooltip; defaults to its date. */
+  /** Draw the y-axis amounts inside the plot at the right, so the lines use the full width. */
+  readonly axisInside = input(false);
   readonly xLabel = input<((index: number, short: boolean) => string) | null>(null);
 
   protected label(index: number, short: boolean) {
@@ -67,7 +71,9 @@ export class LineChart {
 
   protected readonly width = signal(720);
   protected readonly height = HEIGHT;
-  protected readonly pad = PAD;
+  protected get pad() {
+    return this.axisInside() ? INSIDE_PAD : PAD;
+  }
   protected readonly hoverIndex = signal<number | null>(null);
 
   constructor() {
@@ -91,7 +97,7 @@ export class LineChart {
     return min === max ? [min - DAY, max + DAY] : [min, max];
   });
 
-  private readonly innerWidth = computed(() => this.width() - PAD.left - PAD.right);
+  private readonly innerWidth = computed(() => this.width() - this.pad.left - this.pad.right);
   private readonly innerHeight = HEIGHT - PAD.top - PAD.bottom;
 
   /** Ticks cover the data with nice steps; the axis includes zero when values sit near it. */
@@ -123,7 +129,7 @@ export class LineChart {
 
   protected xAt(index: number) {
     const [min, max] = this.domain();
-    return PAD.left + ((this.times()[index] - min) / (max - min)) * this.innerWidth();
+    return this.pad.left + ((this.times()[index] - min) / (max - min)) * this.innerWidth();
   }
 
   protected y(value: number) {
@@ -138,10 +144,29 @@ export class LineChart {
     const picked: number[] = [];
     for (let i = n - 1; i >= 0; i--) {
       const last = picked[picked.length - 1];
-      if (last === undefined || this.xAt(last) - this.xAt(i) >= LABEL_SPACING) picked.push(i);
+      if (last === undefined || this.labelCentre(last) - this.labelCentre(i) >= LABEL_SPACING)
+        picked.push(i);
     }
     return picked.reverse();
   });
+
+  /** Roughly where a label's middle ends up once edge labels are pushed inwards. */
+  private labelCentre(index: number) {
+    const x = this.xAt(index);
+    return this.axisInside() ? Math.min(Math.max(x, 54), this.width() - 54) : x;
+  }
+
+  /** Edge labels on an edge-to-edge chart are aligned inwards so they stay on screen. */
+  protected xLabelX(index: number) {
+    const anchor = this.xAnchor(index);
+    return this.xAt(index) + (anchor === 'start' ? 12 : anchor === 'end' ? -12 : 0);
+  }
+
+  protected xAnchor(index: number) {
+    if (!this.axisInside()) return 'middle';
+    const x = this.xAt(index);
+    return x < 32 ? 'start' : x > this.width() - 32 ? 'end' : 'middle';
+  }
 
   protected readonly paths = computed(() =>
     this.series().map((s) => ({
@@ -210,7 +235,7 @@ export class LineChart {
     const rect = svg.getBoundingClientRect();
     const px = (event.clientX - rect.left) * (this.width() / rect.width);
     const [min, max] = this.domain();
-    const t = min + ((px - PAD.left) / this.innerWidth()) * (max - min);
+    const t = min + ((px - this.pad.left) / this.innerWidth()) * (max - min);
     const best = this.nearest(t);
     this.hoverIndex.set(best);
   }

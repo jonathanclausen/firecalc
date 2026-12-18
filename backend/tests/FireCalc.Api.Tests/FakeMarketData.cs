@@ -25,6 +25,11 @@ public sealed class FakeMarketData : IMarketData
             : null;
     }
 
+    public Dictionary<string, IntradayPrices> Intraday { get; } = [];
+
+    public Task<IntradayPrices?> GetIntradayAsync(string symbol, CancellationToken ct) =>
+        Task.FromResult(Intraday.GetValueOrDefault(symbol));
+
     public async Task<List<DailyClose>> GetFxRatesAsync(string currency, string quote, DateOnly from, CancellationToken ct)
     {
         Interlocked.Increment(ref _fxRequests);

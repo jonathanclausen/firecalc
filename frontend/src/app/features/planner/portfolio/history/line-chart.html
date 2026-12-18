@@ -32,13 +32,29 @@
           [attr.y1]="y(tick)"
           [attr.y2]="y(tick)"
         />
-        <text class="axis-label" text-anchor="end" [attr.x]="pad.left - 8" [attr.y]="y(tick) + 4">
-          {{ format()(tick, true) }}
-        </text>
+        @if (axisInside()) {
+          <text
+            class="axis-label axis-label--inside"
+            text-anchor="end"
+            [attr.x]="width() - 12"
+            [attr.y]="y(tick) - 5"
+          >
+            {{ format()(tick, true) }}
+          </text>
+        } @else {
+          <text class="axis-label" text-anchor="end" [attr.x]="pad.left - 8" [attr.y]="y(tick) + 4">
+            {{ format()(tick, true) }}
+          </text>
+        }
       }
 
       @for (i of xTicks(); track i) {
-        <text class="axis-label" text-anchor="middle" [attr.x]="xAt(i)" [attr.y]="height - 8">
+        <text
+          class="axis-label"
+          [attr.text-anchor]="xAnchor(i)"
+          [attr.x]="xLabelX(i)"
+          [attr.y]="height - 8"
+        >
           {{ label(i, true) }}
         </text>
       }

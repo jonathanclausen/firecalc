@@ -1,15 +1,15 @@
 @let p = i18n.t().planner.portfolioPage;
 @let h = p.history;
 @let pf = portfolio();
-@let gain = period.gain();
+@let gain = headGain();
 <section class="headline" [attr.aria-label]="p.value">
   <strong class="value">{{ money(pf.value) }}</strong>
   <div class="change">
     @if (gain !== null) {
       <span class="pill" [class]="tone(gain)">
         {{ signedMoney(gain) }}
-        @if (returnPct() !== null) {
-          · {{ signedPct(returnPct()!) }}
+        @if (headPct() !== null) {
+          · {{ signedPct(headPct()!) }}
         }
       </span>
       <span class="muted">{{ h.periodNames[period.range()] }}</span>
@@ -26,27 +26,20 @@
 </section>
 
 <div class="chart-switch" role="radiogroup" [attr.aria-label]="h.title">
-  <button
-    type="button"
-    role="radio"
-    [attr.aria-checked]="chart() === 'value'"
-    [class.active]="chart() === 'value'"
-    (click)="chart.set('value')"
-  >
-    {{ h.valueTitle }}
-  </button>
-  <button
-    type="button"
-    role="radio"
-    [attr.aria-checked]="chart() === 'return'"
-    [class.active]="chart() === 'return'"
-    (click)="chart.set('return')"
-  >
-    {{ h.returnTitle }}
-  </button>
+  @for (k of chartKinds; track k) {
+    <button
+      type="button"
+      role="radio"
+      [attr.aria-checked]="chart() === k"
+      [class.active]="chart() === k"
+      (click)="chart.set(k)"
+    >
+      {{ h.chartTabs[k] }}
+    </button>
+  }
 </div>
 
-<div class="chart" [class.chart--loading]="period.history.isLoading()">
+<div class="chart" [class.chart--loading]="loading()">
   @if (period.history.error()) {
     <p class="alert" role="alert">{{ h.error }}</p>
   } @else if (period.history.hasValue() && dates().length < 2) {
@@ -55,11 +48,13 @@
     <app-line-chart
       [dates]="dates()"
       [series]="series()"
-      [format]="chart() === 'value' ? money : percent"
+      [format]="chartFormat()"
       [fitData]="chart() === 'value'"
-      [zeroLine]="chart() === 'return'"
+      [zeroLine]="chart() !== 'value'"
       [legend]="false"
-      [ariaLabel]="chart() === 'value' ? h.valueTitle : h.returnTitle"
+      [axisInside]="true"
+      [xLabel]="xLabel()"
+      [ariaLabel]="h.chartTabs[chart()]"
     />
   } @else {
     <app-skeleton kind="chart" />
@@ -91,13 +86,27 @@
   }
 </div>
 
-@if (movers().length > 0) {
+@if (held().length > 0) {
   <div class="section-head">
-    <h2>{{ h.movers }}</h2>
-    <button type="button" class="link-button" (click)="seeAll.emit()">{{ h.seeAll }} ›</button>
+    <h2>{{ h.positionsTitle(held().length) }}</h2>
+    <button type="button" class="link-button" (click)="seeAll.emit()">
+      {{ p.tabs.securities }} ›
+    </button>
   </div>
   <div class="list-group">
-    @for (r of movers(); track r.instrumentId) {
+    @for (r of held(); track r.instrumentId) {
+      <button type="button" class="list-item" (click)="open.emit(r.instrumentId)">
+        <app-security-row [row]="r" [currency]="currency()" />
+      </button>
+    }
+  </div>
+}
+@if (sold().length > 0) {
+  <div class="section-head">
+    <h2>{{ h.soldInPeriod }}</h2>
+  </div>
+  <div class="list-group">
+    @for (r of sold(); track r.instrumentId) {
       <button type="button" class="list-item" (click)="open.emit(r.instrumentId)">
         <app-security-row [row]="r" [currency]="currency()" />
       </button>
