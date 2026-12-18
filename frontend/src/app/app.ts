@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, map } from 'rxjs';
 import { Auth } from './core/auth/auth';
 import { I18n } from './core/i18n/i18n';
+import { AppInstall } from './core/pwa/install';
 import { CURRENCIES, CurrencySettings } from './core/settings/currency';
 import { BrandMark } from './shared/brand-mark';
 import { BrandName } from './shared/brand-name';
@@ -21,6 +22,8 @@ export class App {
   protected readonly i18n = inject(I18n);
   private readonly auth = inject(Auth);
   private readonly router = inject(Router);
+  /** Created at start-up so it catches the browser's install prompt, which fires only once. */
+  private readonly install = inject(AppInstall);
 
   private readonly url = toSignal(
     this.router.events.pipe(
