@@ -134,6 +134,7 @@ const da = {
     signedInAs: (email: string) => `Logget ind som ${email}`,
     signOut: 'Log ud',
     tools: 'Værktøjer',
+    menu: 'Menu',
     guide: 'Kom godt i gang',
     account: 'Din konto',
     types: {
@@ -1234,6 +1235,7 @@ const en: Translations = {
     signedInAs: (email) => `Signed in as ${email}`,
     signOut: 'Sign out',
     tools: 'Tools',
+    menu: 'Menu',
     guide: 'Getting started',
     account: 'Your account',
     types: {
