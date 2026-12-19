@@ -232,7 +232,10 @@
           </div>
         }
         <router-outlet />
-        <p class="app__footer">{{ i18n.t().footer }}</p>
+        <footer class="app__footer">
+          {{ i18n.t().footer }}
+          <app-legal-links />
+        </footer>
       </div>
 
       <app-install-banner />

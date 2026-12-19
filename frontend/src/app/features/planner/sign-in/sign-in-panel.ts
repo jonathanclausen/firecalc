@@ -1,4 +1,5 @@
 import { Component, effect, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Auth, AuthErrorKey, authErrorKey } from '../../../core/auth/auth';
 import { I18n } from '../../../core/i18n/i18n';
 
@@ -12,6 +13,7 @@ type Action = 'google' | 'form';
  */
 @Component({
   selector: 'app-sign-in-panel',
+  imports: [RouterLink],
   templateUrl: './sign-in-panel.html',
   styleUrl: './sign-in-panel.scss',
 })

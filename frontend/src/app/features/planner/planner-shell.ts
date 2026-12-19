@@ -18,6 +18,7 @@ import { BrandMark } from '../../shared/brand-mark';
 import { BrandName } from '../../shared/brand-name';
 import { LangSwitch } from '../../shared/lang-switch';
 import { InstallBanner } from './install-banner';
+import { LegalLinks } from '../../shared/legal-links';
 import { SignInPanel } from './sign-in/sign-in-panel';
 
 type NavLabel = 'overview' | 'portfolio' | 'accounts' | 'home' | 'future';
@@ -35,6 +36,7 @@ type NavLabel = 'overview' | 'portfolio' | 'accounts' | 'home' | 'future';
     LangSwitch,
     SignInPanel,
     InstallBanner,
+    LegalLinks,
   ],
   templateUrl: './planner-shell.html',
   styleUrl: './planner-shell.scss',

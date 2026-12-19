@@ -36,6 +36,16 @@ const da = {
     GBP: 'Britiske pund',
   } as Record<string, string>,
   footer: 'Beregningerne forudsætter et konstant afkast og er skøn, ikke økonomisk rådgivning.',
+  legal: {
+    privacy: 'Privatlivspolitik',
+    terms: 'Vilkår',
+    links: 'Juridisk',
+    updated: (date: string) => `Sidst opdateret ${date}`,
+    summary: 'Kort fortalt',
+    contact: 'Kontakt',
+    consent: 'Når du fortsætter, accepterer du vores',
+    consentAnd: 'og bekræfter at have læst vores',
+  },
 
   calculator: {
     eyebrow: 'Beregner',
@@ -1198,6 +1208,16 @@ const en: Translations = {
     GBP: 'British pound',
   },
   footer: 'Projections assume a constant return and are estimates, not financial advice.',
+  legal: {
+    privacy: 'Privacy policy',
+    terms: 'Terms',
+    links: 'Legal',
+    updated: (date) => `Last updated ${date}`,
+    summary: 'In short',
+    contact: 'Contact',
+    consent: 'By continuing you accept our',
+    consentAnd: 'and confirm you have read our',
+  },
 
   calculator: {
     eyebrow: 'Calculator',
