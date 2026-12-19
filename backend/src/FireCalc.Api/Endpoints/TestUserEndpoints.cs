@@ -16,8 +16,8 @@ namespace FireCalc.Api.Endpoints;
 /// share count) is multiplied by one random factor between 0.7 and 1.3 that is never stored or shown, so
 /// the totals look alike without being the real ones. Dates, securities and prices stay as they are.
 ///
-/// The test user is made as a row with only an email. Signing in with that email (magic link, password or
-/// Google) takes the row over, like any account from before Firebase. Copying again replaces the test
+/// The test user is made as a row with only an email. Signing in with that email (password or Google)
+/// takes the row over, like any account from before Firebase. Copying again replaces the test
 /// user's data. Only users made here can be overwritten, never a real user.
 /// </summary>
 public static class TestUserEndpoints
