@@ -75,7 +75,16 @@
   </div>
 
   <h3>{{ c.chartTitle }}</h3>
-  <app-net-worth-chart [series]="series()" [currency]="cur" [futureFrom]="today" />
+  <div class="chart-bleed">
+    <app-line-chart
+      [dates]="chartDates()"
+      [series]="chartSeries()"
+      [format]="chartFormat"
+      [fitData]="true"
+      [axisInside]="true"
+      [ariaLabel]="c.chartTitle"
+    />
+  </div>
 
   <div class="rates">
     @for (field of amountFields; track field.key) {

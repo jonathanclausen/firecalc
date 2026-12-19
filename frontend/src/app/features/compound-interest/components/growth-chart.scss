@@ -5,17 +5,17 @@
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 18px;
-  margin: 0 0 12px;
+  gap: var(--space-1-5) 18px;
+  margin: 0 0 var(--space-3);
   padding: 0;
   list-style: none;
-  font-size: 0.8125rem;
+  font-size: var(--font-sm);
   color: var(--text-secondary);
 
   li {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
   }
 }
 
@@ -23,8 +23,8 @@
   display: inline-block;
   width: 10px;
   height: 10px;
-  border-radius: 3px;
-  margin-right: 6px;
+  border-radius: var(--radius-2xs);
+  margin-right: var(--space-1-5);
   vertical-align: -1px;
 
   .legend & {
@@ -60,7 +60,7 @@
     &:focus-visible {
       outline: 2px solid var(--accent-ring);
       outline-offset: 4px;
-      border-radius: 6px;
+      border-radius: var(--radius-xs);
     }
   }
 }
@@ -72,7 +72,7 @@
 
 .axis-label {
   fill: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--font-2xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -132,12 +132,12 @@
 .tooltip {
   position: absolute;
   min-width: 200px;
-  padding: 10px 12px;
+  padding: var(--space-2-5) var(--space-3);
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-md);
-  font-size: 0.8125rem;
+  font-size: var(--font-sm);
   pointer-events: none;
 
   &--flipped {
@@ -146,7 +146,7 @@
 }
 
 .tooltip__title {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-1-5);
   font-weight: 600;
   color: var(--text-primary);
 }
@@ -154,8 +154,8 @@
 .tooltip__row {
   display: flex;
   justify-content: space-between;
-  gap: 16px;
-  padding: 2px 0;
+  gap: var(--space-4);
+  padding: var(--space-0-5) 0;
   color: var(--text-secondary);
   white-space: nowrap;
 
@@ -166,8 +166,8 @@
   }
 
   &--total {
-    padding-bottom: 6px;
-    margin-bottom: 4px;
+    padding-bottom: var(--space-1-5);
+    margin-bottom: var(--space-1);
     border-bottom: 1px solid var(--border);
   }
 }

@@ -545,9 +545,7 @@ const da = {
       includeHome: 'Medregn friværdi',
       includeHomeHint:
         'Boligens værdi minus restgæld og lån, der hører til boligen. Slået fra tæller den hverken med i formue, graf eller mål.',
-      chartAria:
-        'Formue over tid fordelt på kontotyper. Brug piletasterne til at se de enkelte datoer.',
-      netLine: 'Formue efter lån',
+      chartAria: 'Formue over tid. Brug piletasterne til at se de enkelte datoer.',
       total: 'I alt',
       pace: 'Gennemsnitlig udvikling',
       paceValue: (amount: string) => `${amount} om måneden`,
@@ -1157,6 +1155,8 @@ const da = {
     now: 'Nu',
     year: (year: number) => `År ${year}`,
     today: 'I dag',
+    netWorth: 'Formue',
+    projected: 'Forventet',
     endOfYear: (year: number) => `Ultimo år ${year}`,
     ariaLabel: 'Porteføljens udvikling år for år. Brug piletasterne til at se de enkelte år.',
   },
@@ -1705,8 +1705,7 @@ const en: Translations = {
       includeHome: 'Include home equity',
       includeHomeHint:
         'Your home’s value minus its mortgage and any loans that belong to it. Turned off, it counts in neither net worth, the chart nor the goal.',
-      chartAria: 'Net worth over time by account type. Use arrow keys to inspect each date.',
-      netLine: 'Net worth after loans',
+      chartAria: 'Net worth over time. Use arrow keys to inspect each date.',
       total: 'Total',
       pace: 'Average change',
       paceValue: (amount: string) => `${amount} per month`,
@@ -2309,6 +2308,8 @@ const en: Translations = {
     now: 'Now',
     year: (year) => `Yr ${year}`,
     today: 'Today',
+    netWorth: 'Net worth',
+    projected: 'Projected',
     endOfYear: (year) => `End of year ${year}`,
     ariaLabel: 'Portfolio growth by year. Use arrow keys to inspect years.',
   },

@@ -40,7 +40,11 @@
   @let hasData = pf.accounts.length > 0;
   @let tot = totals();
   @if (hasData) {
-    <div class="tabs" role="tablist" [attr.aria-label]="p.title">
+    <div
+      class="segmented segmented--block segmented--large tabs"
+      role="tablist"
+      [attr.aria-label]="p.title"
+    >
       @for (k of tabKeys; track k) {
         <button
           type="button"
@@ -239,7 +243,9 @@
                             <span class="show-sm">{{ i18n.number(pos.quantity, 4) }} stk. ·</span>
                             {{ pos.symbol ?? pos.isin }}
                             @if (pos.priceMissing) {
-                              <span class="badge" [title]="p.noPriceHint">{{ p.noPrice }}</span>
+                              <span class="badge badge--warn" [title]="p.noPriceHint">{{
+                                p.noPrice
+                              }}</span>
                             }
                           </small>
                         </button>
@@ -318,7 +324,7 @@
 
       <strong class="sheet__value">{{ sh.value | money: false : cur }}</strong>
       @if (sh.period; as r) {
-        <span class="sheet__pill" [class.up]="r.gain >= 0.5" [class.down]="r.gain <= -0.5">
+        <span class="pill sheet__pill" [class.up]="r.gain >= 0.5" [class.down]="r.gain <= -0.5">
           {{ signed(r.gain) }}
           @if (r.gainPct !== null) {
             · {{ signedPct(r.gainPct) }}

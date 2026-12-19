@@ -1,19 +1,19 @@
 .account-section {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-bottom: 16px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
 
   h2 {
     margin: 0;
-    font-size: 1.0625rem;
+    font-size: var(--font-xl);
   }
 }
 
 .logins {
   display: flex;
   flex-direction: column;
-  margin: 8px 0 0;
+  margin: var(--space-2) 0 0;
   padding: 0;
   list-style: none;
 
@@ -21,8 +21,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding: 12px 0;
+    gap: var(--space-3);
+    padding: var(--space-3) 0;
     border-top: 1px solid var(--border);
   }
 
@@ -39,38 +39,18 @@
   }
 }
 
-.badge {
-  flex: none;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.btn--danger {
-  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
-  background: none;
-  color: var(--danger);
-
-  &:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--danger) 8%, transparent);
-  }
-}
-
 .mcp-url {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 
   code {
     flex: 1;
     min-width: 0;
     overflow-wrap: anywhere;
-    padding: 8px 10px;
+    padding: var(--space-2) var(--space-2-5);
     border: 1px solid var(--border);
-    border-radius: 8px;
-    font-size: 0.875rem;
+    border-radius: var(--radius-sm);
+    font-size: var(--font-md);
   }
 }

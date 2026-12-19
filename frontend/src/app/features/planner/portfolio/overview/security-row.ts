@@ -39,9 +39,9 @@ import { SecurityRow, logo } from './portfolio-period';
     :host {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: var(--space-3);
       min-height: 64px;
-      padding: 10px 14px;
+      padding: var(--space-2-5) 14px;
     }
     .logo {
       flex: 0 0 auto;
@@ -49,9 +49,9 @@ import { SecurityRow, logo } from './portfolio-period';
       place-items: center;
       width: 40px;
       height: 40px;
-      border-radius: 12px;
+      border-radius: var(--radius-md);
       color: #fff;
-      font-size: 0.75rem;
+      font-size: var(--font-xs);
       font-weight: 800;
       letter-spacing: 0.02em;
     }
@@ -60,17 +60,17 @@ import { SecurityRow, logo } from './portfolio-period';
       min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: var(--space-0-5);
 
       strong {
-        font-size: 0.9375rem;
+        font-size: var(--font-base);
         font-weight: 600;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
       small {
-        font-size: 0.8125rem;
+        font-size: var(--font-sm);
         color: var(--text-muted);
         white-space: nowrap;
         overflow: hidden;
@@ -81,16 +81,16 @@ import { SecurityRow, logo } from './portfolio-period';
       display: flex;
       flex-direction: column;
       align-items: flex-end;
-      gap: 2px;
+      gap: var(--space-0-5);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
 
       strong {
-        font-size: 0.9375rem;
+        font-size: var(--font-base);
         font-weight: 600;
       }
       small {
-        font-size: 0.8125rem;
+        font-size: var(--font-sm);
         color: var(--text-muted);
       }
       &.up strong {

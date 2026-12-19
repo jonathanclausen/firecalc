@@ -4,28 +4,28 @@
 
 // Same look as the shell's gate card, which can't style into this component.
 h1 {
-  margin: 8px 0 0;
-  font-size: 1.375rem;
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-3xl);
   letter-spacing: -0.01em;
 }
 
 h1 + p {
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-1);
   color: var(--text-secondary);
 }
 
 .sign-in {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-2-5);
   width: 100%;
-  margin-top: 12px;
+  margin-top: var(--space-3);
   text-align: left;
 
   form {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--space-3);
   }
 
   .btn {
@@ -38,11 +38,11 @@ h1 + p {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: var(--space-2-5);
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 var(--space-4);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface-raised);
   color: var(--text-primary);
   font: inherit;
@@ -67,10 +67,10 @@ h1 + p {
 .divider {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin: 4px 0;
+  gap: var(--space-3);
+  margin: var(--space-1) 0;
   color: var(--text-muted);
-  font-size: 0.8125rem;
+  font-size: var(--font-sm);
 
   &::before,
   &::after {
@@ -83,38 +83,38 @@ h1 + p {
 .forgot {
   align-self: flex-end;
   margin-top: -4px;
-  font-size: 0.8125rem;
+  font-size: var(--font-sm);
 }
 
 .hint {
   margin: -4px 0 0;
   text-align: center;
-  font-size: 0.8125rem;
+  font-size: var(--font-sm);
   color: var(--text-muted);
 }
 
 .switch {
   line-height: 1.9;
 
-  margin: 6px 0 0;
+  margin: var(--space-1-5) 0 0;
   text-align: center;
-  font-size: 0.875rem;
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 
 .notice {
   width: 100%;
-  margin: 8px 0 0;
-  padding: 10px 14px;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2-5) 14px;
   border-radius: var(--radius-sm);
   border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
   background: var(--accent-soft);
-  font-size: 0.875rem;
+  font-size: var(--font-md);
   text-align: left;
 }
 
 .alert {
   width: 100%;
-  margin: 8px 0 0;
+  margin: var(--space-2) 0 0;
   text-align: left;
 }

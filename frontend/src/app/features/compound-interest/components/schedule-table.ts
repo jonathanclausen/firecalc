@@ -48,7 +48,7 @@ import { MoneyPipe } from '../../../shared/money.pipe';
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.8125rem;
+      font-size: var(--font-sm);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
@@ -59,11 +59,11 @@ import { MoneyPipe } from '../../../shared/money.pipe';
       background: var(--surface-raised);
       color: var(--text-muted);
       font-weight: 600;
-      font-size: 0.75rem;
+      font-size: var(--font-xs);
       text-transform: uppercase;
       letter-spacing: 0.04em;
       text-align: right;
-      padding: 10px 14px;
+      padding: var(--space-2-5) 14px;
       border-bottom: 1px solid var(--border);
     }
     thead th:first-child,

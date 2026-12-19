@@ -23,7 +23,7 @@ import { DecimalInput } from '../../../shared/decimal-input';
 import { formatDecimal, parseDecimal } from '../../../shared/parse-decimal';
 import { MoneyPipe } from '../../../shared/money.pipe';
 import { INCLUDE_HOME_KEY } from '../dashboard/dashboard-page';
-import { LineChart, LineSeries } from '../portfolio/history/line-chart';
+import { LineChart, LineSeries } from '../../../shared/line-chart';
 import { startingPoint, yearly } from './future-data';
 
 const END_AGE = 90;

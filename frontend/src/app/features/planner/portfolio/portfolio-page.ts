@@ -18,7 +18,7 @@ import type { Lang } from '../../../core/i18n/translations';
 import { CurrencySettings } from '../../../core/settings/currency';
 import { MoneyPipe } from '../../../shared/money.pipe';
 import { InstrumentChoice, InstrumentPicker } from './instrument-picker';
-import { ChartMark, LineChart, LineSeries } from './history/line-chart';
+import { ChartMark, LineChart, LineSeries } from '../../../shared/line-chart';
 import { DevelopmentTab } from './overview/development-tab';
 import { PortfolioPeriod, logo, securityRows } from './overview/portfolio-period';
 import { SecuritiesTab } from './overview/securities-tab';

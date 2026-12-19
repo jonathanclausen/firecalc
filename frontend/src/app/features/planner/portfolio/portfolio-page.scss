@@ -1,7 +1,7 @@
 :host {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--space-6);
 }
 
 :host > .intro {
@@ -11,21 +11,21 @@
 .empty__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--space-2-5);
 }
 
 .account-header {
   align-items: flex-start;
 
   h2 {
-    margin-bottom: 4px;
+    margin-bottom: var(--space-1);
   }
 }
 
 .security__button {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
   width: 100%;
   padding: 0;
   border: 0;
@@ -43,8 +43,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
-    font-size: 0.75rem;
+    gap: var(--space-1-5);
+    font-size: var(--font-xs);
     color: var(--text-muted);
   }
 
@@ -65,9 +65,9 @@ tr.open td {
 .holding-form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-bottom: 16px;
-  padding: 16px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
   border-radius: var(--radius-sm);
   background: var(--surface-input);
   border: 1px solid var(--border);
@@ -77,21 +77,21 @@ tr.open td {
   }
 
   input {
-    font-size: 1rem;
+    font-size: var(--font-lg);
   }
 }
 
 .holding-form__row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .holding-form__buttons {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 
   .ticker,
   .symbol-inline {
@@ -101,13 +101,13 @@ tr.open td {
 
 .symbol-inline {
   display: inline-flex;
-  gap: 8px;
+  gap: var(--space-2);
 
   input {
     width: 160px;
-    padding: 6px 10px;
+    padding: var(--space-1-5) var(--space-2-5);
     font: inherit;
-    font-size: 0.875rem;
+    font-size: var(--font-md);
     color: var(--text-primary);
     background: var(--surface-card);
     border: 1px solid var(--border);
@@ -116,21 +116,21 @@ tr.open td {
 }
 
 .hint {
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 
 .chosen {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
+  gap: var(--space-3);
+  padding: var(--space-2-5) var(--space-3);
   border-radius: var(--radius-sm);
   background: var(--accent-soft);
 }
 
 .quote {
-  font-size: 0.8125rem;
+  font-size: var(--font-sm);
   color: var(--text-secondary);
 
   &--missing {
@@ -138,27 +138,13 @@ tr.open td {
   }
 }
 
-.btn--small {
-  padding: 7px 12px;
-  font-size: 0.8125rem;
-}
-
 .show-sm {
   display: none;
 }
 
-.badge {
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--series-cash) 18%, transparent);
-  color: var(--text-primary);
-  font-size: 0.6875rem;
-  font-weight: 600;
-}
-
 td small {
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 
@@ -178,14 +164,14 @@ td.down {
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--space-2);
   white-space: nowrap;
 }
 
 .weight__bar {
   width: 56px;
   height: 6px;
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   background: var(--track);
   overflow: hidden;
 
@@ -207,8 +193,8 @@ td.down {
 }
 
 .accounts-hint {
-  margin: -8px 4px 0;
-  font-size: 0.875rem;
+  margin: -8px var(--space-1) 0;
+  font-size: var(--font-md);
 }
 
 .card.account {
@@ -219,10 +205,10 @@ td.down {
 .account__toggle {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   width: 100%;
   min-height: 64px;
-  padding: 16px 0;
+  padding: var(--space-4) 0;
   border: 0;
   background: none;
   color: inherit;
@@ -243,17 +229,17 @@ td.down {
 .account__name {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0-5);
   flex: 1;
   min-width: 0;
 
   strong {
-    font-size: 1rem;
+    font-size: var(--font-lg);
     font-weight: 600;
   }
 
   small {
-    font-size: 0.8125rem;
+    font-size: var(--font-sm);
   }
 }
 
@@ -279,12 +265,12 @@ td.down {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
-  padding: 4px 0 16px;
+  gap: var(--space-4);
+  padding: var(--space-1) 0 var(--space-4);
 }
 
 .card.account--open {
-  padding-bottom: 16px;
+  padding-bottom: var(--space-4);
 }
 
 /* Title and actions share one row, so the chart starts higher up on a phone. */
@@ -292,7 +278,7 @@ td.down {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
 
   h1 {
     margin: 0;
@@ -305,11 +291,11 @@ td.down {
 .app-head__actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-height: 36px;
 
   .link-button {
-    font-size: 1rem;
+    font-size: var(--font-lg);
     text-decoration: none;
   }
 }
@@ -321,7 +307,7 @@ td.down {
   height: 40px;
   margin-right: -8px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: none;
   color: var(--accent);
   cursor: pointer;
@@ -337,35 +323,7 @@ td.down {
 }
 
 .tabs {
-  display: flex;
-  gap: 2px;
-  margin-top: -8px;
-  padding: 3px;
-  border-radius: 12px;
-  background: var(--surface-hover);
-
-  button {
-    flex: 1;
-    min-height: 38px;
-    border: 0;
-    border-radius: 9px;
-    background: transparent;
-    font: inherit;
-    font-size: 0.9375rem;
-    font-weight: 600;
-    color: var(--text-secondary);
-    cursor: pointer;
-
-    &.active {
-      background: var(--surface-card);
-      color: var(--text-primary);
-      box-shadow: var(--shadow-sm);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--accent-ring);
-    }
-  }
+  margin-top: calc(-1 * var(--space-2));
 }
 
 .sheet-backdrop {
@@ -384,14 +342,14 @@ td.down {
   z-index: 61;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-2-5);
   width: min(100%, 560px);
   max-height: 92dvh;
   margin: 0 auto;
-  padding: 8px 20px calc(24px + env(safe-area-inset-bottom));
+  padding: var(--space-2) var(--space-5) calc(var(--space-6) + env(safe-area-inset-bottom));
   overflow-y: auto;
   overscroll-behavior: contain;
-  border-radius: 22px 22px 0 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   background: var(--surface-card);
   box-shadow: var(--shadow-md);
   animation: rise 0.25s ease-out;
@@ -415,7 +373,7 @@ td.down {
     bottom: auto;
     top: 50%;
     transform: translateY(-50%);
-    border-radius: 22px;
+    border-radius: var(--radius-lg);
     animation: none;
   }
 }
@@ -428,8 +386,8 @@ td.down {
   flex: 0 0 auto;
   width: 40px;
   height: 5px;
-  margin: 0 auto 4px;
-  border-radius: 3px;
+  margin: 0 auto var(--space-1);
+  border-radius: var(--radius-2xs);
   background: var(--track);
 }
 
@@ -442,7 +400,7 @@ td.down {
   width: 36px;
   height: 36px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface-hover);
   color: var(--text-secondary);
   cursor: pointer;
@@ -456,17 +414,17 @@ td.down {
 .sheet__title {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding-right: 40px;
+  gap: var(--space-3);
+  padding-right: var(--space-10);
 
   h2 {
     margin: 0;
-    font-size: 1.125rem;
+    font-size: var(--font-xl);
     line-height: 1.25;
   }
 
   small {
-    font-size: 0.8125rem;
+    font-size: var(--font-sm);
   }
 }
 
@@ -476,15 +434,15 @@ td.down {
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   color: #fff;
-  font-size: 0.8125rem;
+  font-size: var(--font-sm);
   font-weight: 800;
 }
 
 .sheet__value {
-  margin-top: 6px;
-  font-size: 1.75rem;
+  margin-top: var(--space-1-5);
+  font-size: var(--font-4xl);
   font-weight: 800;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -492,22 +450,7 @@ td.down {
 
 .sheet__pill {
   align-self: flex-start;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 0.875rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  background: var(--surface-hover);
-
-  &.up {
-    color: var(--positive);
-    background: var(--accent-soft);
-  }
-
-  &.down {
-    color: var(--danger);
-    background: rgb(180 35 24 / 10%);
-  }
+  font-size: var(--font-md);
 }
 
 .sheet__chart {
@@ -518,31 +461,31 @@ td.down {
 .sheet__kv {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: var(--space-2);
 
   div {
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    padding: 10px 12px;
-    border-radius: 12px;
+    gap: var(--space-0-5);
+    padding: var(--space-2-5) var(--space-3);
+    border-radius: var(--radius-md);
     background: var(--surface-input);
   }
 
   span {
-    font-size: 0.75rem;
+    font-size: var(--font-xs);
     color: var(--text-muted);
   }
 
   strong {
-    font-size: 1rem;
+    font-size: var(--font-lg);
     font-variant-numeric: tabular-nums;
   }
 }
 
 .sheet__section {
-  margin: 8px 0 0;
-  font-size: 0.8125rem;
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-sm);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -551,26 +494,26 @@ td.down {
 
 .sheet__account {
   border-bottom: 1px solid var(--border);
-  padding: 8px 0;
+  padding: var(--space-2) 0;
 
   &:last-of-type {
     border-bottom: 0;
   }
 
   .holding-form {
-    margin: 8px 0 0;
+    margin: var(--space-2) 0 0;
   }
 }
 
 .sheet__account-row {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
 
   span {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--space-0-5);
   }
 
   .num {
@@ -579,25 +522,25 @@ td.down {
   }
 
   small {
-    font-size: 0.8125rem;
+    font-size: var(--font-sm);
   }
 }
 
 .sheet__account-actions {
   display: flex;
-  gap: 16px;
-  margin-top: 6px;
+  gap: var(--space-4);
+  margin-top: var(--space-1-5);
 }
 
 .sheet__buttons {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 8px;
+  gap: var(--space-2-5);
+  margin-top: var(--space-2);
 
   .btn {
     min-height: 48px;
-    font-size: 1rem;
+    font-size: var(--font-lg);
   }
 }
 

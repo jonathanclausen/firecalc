@@ -1,12 +1,12 @@
 .connect {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-2-5);
   max-width: 560px;
 
   h2 {
     margin: 0;
-    font-size: 1.125rem;
+    font-size: var(--font-xl);
   }
 
   p {
@@ -15,21 +15,21 @@
 }
 
 .label {
-  margin-top: 6px !important;
+  margin-top: var(--space-1-5) !important;
   font-weight: 600;
 }
 
 .scopes {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
   margin: 0;
-  padding-left: 20px;
+  padding-left: var(--space-5);
 }
 
 .note {
-  padding: 10px 12px;
-  border-radius: 10px;
+  padding: var(--space-2-5) var(--space-3);
+  border-radius: var(--radius-sm);
   background: var(--accent-soft);
 }
 
@@ -37,6 +37,6 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 8px;
-  margin-top: 6px;
+  gap: var(--space-2);
+  margin-top: var(--space-1-5);
 }

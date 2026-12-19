@@ -72,19 +72,19 @@ import { PortfolioPeriod, RANGES } from './portfolio-period';
     .ranges {
       display: flex;
       justify-content: space-between;
-      gap: 2px;
+      gap: var(--space-0-5);
     }
     button {
       flex: 0 1 auto;
       min-width: 36px;
       min-height: 36px;
-      padding: 6px 8px;
+      padding: var(--space-1-5) var(--space-2);
       white-space: nowrap;
       border: 0;
-      border-radius: 999px;
+      border-radius: var(--radius-pill);
       background: transparent;
       font: inherit;
-      font-size: 0.875rem;
+      font-size: var(--font-md);
       font-weight: 600;
       color: var(--text-muted);
       cursor: pointer;
@@ -106,8 +106,8 @@ import { PortfolioPeriod, RANGES } from './portfolio-period';
     }
     .dates {
       display: flex;
-      gap: 8px;
-      margin-top: 12px;
+      gap: var(--space-2);
+      margin-top: var(--space-3);
 
       label {
         flex: 1;

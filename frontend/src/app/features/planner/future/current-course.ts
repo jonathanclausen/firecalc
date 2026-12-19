@@ -7,7 +7,7 @@ import { readStorage, writeStorage } from '../../../core/storage';
 import { DecimalInput } from '../../../shared/decimal-input';
 import { MoneyPipe } from '../../../shared/money.pipe';
 import { formatDecimal, parseDecimal } from '../../../shared/parse-decimal';
-import { NetWorthChart } from '../dashboard/net-worth-chart';
+import { LineChart, LineSeries } from '../../../shared/line-chart';
 import { startingPoint } from './future-data';
 
 const RATES_KEY = 'firecalc.courseRates';
@@ -24,7 +24,7 @@ type AmountKey = 'invested' | 'saved';
  */
 @Component({
   selector: 'app-current-course',
-  imports: [MoneyPipe, DecimalInput, NetWorthChart],
+  imports: [MoneyPipe, DecimalInput, LineChart],
   templateUrl: './current-course.html',
   styleUrl: './current-course.scss',
 })
@@ -130,6 +130,29 @@ export class CurrentCourse {
   });
 
   protected readonly today = today();
+
+  /** History as a solid line and the projection dashed, joined at the last known point. */
+  protected readonly chartDates = computed(() => this.series().map((p) => p.date));
+  protected readonly chartSeries = computed<LineSeries[]>(() => {
+    const points = this.series();
+    const t = this.i18n.t().chart;
+    const lastPast = points.reduce((last, p, i) => (p.date <= this.today ? i : last), 0);
+    return [
+      {
+        key: 'value',
+        label: t.netWorth,
+        values: points.map((p, i) => (i <= lastPast ? p.total : null)),
+      },
+      {
+        key: 's0',
+        label: t.projected,
+        dashed: true,
+        values: points.map((p, i) => (i >= lastPast ? p.total : null)),
+      },
+    ];
+  });
+  protected readonly chartFormat = (value: number, compact: boolean) =>
+    this.currencySettings.format(value, { compact, currency: this.currency() });
 
   protected money(value: number) {
     return this.currencySettings.format(value, { currency: this.currency() });

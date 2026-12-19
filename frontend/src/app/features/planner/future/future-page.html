@@ -114,6 +114,7 @@
           <button
             type="button"
             class="chip"
+            [class.chip--active]="r.shown"
             [class.chip--off]="!r.shown"
             [attr.aria-pressed]="r.shown"
             (click)="toggle(r.scenario.id)"
