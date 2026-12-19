@@ -1,6 +1,7 @@
 import { Skeleton } from '../../../shared/skeleton';
-import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 import { I18n } from '../../../core/i18n/i18n';
 
 /** Shapes from /api/admin/overview. Only counts, dates and yes/no; never amounts. */
@@ -22,6 +23,8 @@ export interface AdminUser {
   lastSeenAt: string | null;
   onboarded: boolean;
   hasDemo: boolean;
+  /** An anonymised copy of an admin's data, made with "Testbruger". Left out of the totals. */
+  isTestUser: boolean;
   steps: AdminSteps;
   stepsDone: number;
   accounts: number;
@@ -42,6 +45,17 @@ export interface AdminOverview {
   signUpsByWeek: { weekStart: string; count: number }[];
   funnel: { key: string; count: number }[];
   users: AdminUser[];
+}
+
+/** Answer from POST /api/admin/test-user. */
+export interface TestUserResult {
+  email: string;
+  created: boolean;
+  accounts: number;
+  transactions: number;
+  balances: number;
+  homes: number;
+  scenarios: number;
 }
 
 type Filter = 'all' | 'notStarted' | 'started' | 'done';
@@ -75,6 +89,15 @@ export class AdminPage {
   protected readonly sort = signal<Sort>('createdAt');
   protected readonly descending = signal(true);
   protected readonly page = signal(0);
+
+  private readonly http = inject(HttpClient);
+  /** The test user's email: the one made before, if there is one. */
+  protected readonly testEmail = linkedSignal(
+    () => this.overview.value()?.users.find((u) => u.isTestUser)?.email ?? '',
+  );
+  protected readonly copying = signal(false);
+  protected readonly copyResult = signal<TestUserResult | null>(null);
+  protected readonly copyError = signal<string | null>(null);
 
   protected readonly status = (u: AdminUser): Exclude<Filter, 'all'> =>
     u.stepsDone === 0 ? 'notStarted' : u.stepsDone === STEP_KEYS.length ? 'done' : 'started';
@@ -191,5 +214,27 @@ export class AdminPage {
     for (const [unit, size] of units)
       if (Math.abs(minutes) >= size) return rtf.format(Math.round(minutes / size), unit);
     return rtf.format(Math.round(minutes), 'minute');
+  }
+
+  /** Copies the admin's own data, anonymised, to the test user (made on first use, replaced after). */
+  protected async copyToTestUser(event: Event) {
+    event.preventDefault();
+    const email = this.testEmail().trim();
+    if (!email || this.copying()) return;
+    this.copying.set(true);
+    this.copyResult.set(null);
+    this.copyError.set(null);
+    const t = this.i18n.t().planner.admin.testUser;
+    try {
+      this.copyResult.set(
+        await firstValueFrom(this.http.post<TestUserResult>('/api/admin/test-user', { email })),
+      );
+      this.overview.reload();
+    } catch (error) {
+      const status = error instanceof HttpErrorResponse ? error.status : 0;
+      this.copyError.set(status === 409 ? t.realUser : status === 400 ? t.invalid : t.failed);
+    } finally {
+      this.copying.set(false);
+    }
   }
 }

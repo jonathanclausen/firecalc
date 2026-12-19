@@ -309,3 +309,29 @@
     }
   }
 }
+
+.test-user {
+  margin-top: 1.5rem;
+}
+
+.test-user__form {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+
+  .form-field {
+    flex: 1 1 16rem;
+  }
+}
+
+.test-user__done {
+  margin: 0.75rem 0 0;
+  font-weight: 600;
+}
+
+.test-user__hint {
+  margin: 0.75rem 0 0;
+  font-size: 0.875rem;
+}

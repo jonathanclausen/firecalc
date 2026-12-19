@@ -175,6 +175,9 @@
                 @if (u.hasDemo) {
                   <span class="status status--demo">{{ a.demoTag }}</span>
                 }
+                @if (u.isTestUser) {
+                  <span class="status status--demo">{{ a.testTag }}</span>
+                }
               </td>
             </tr>
           }
@@ -202,5 +205,37 @@
         </div>
       }
     }
+  </section>
+
+  @let tu = a.testUser;
+  <section class="card test-user">
+    <div class="card__header">
+      <h2>{{ tu.title }}</h2>
+    </div>
+    <p class="muted">{{ tu.text }}</p>
+    <form class="test-user__form" (submit)="copyToTestUser($event)">
+      <label class="form-field">
+        <span>{{ tu.email }}</span>
+        <input
+          type="email"
+          required
+          maxlength="320"
+          autocomplete="off"
+          [placeholder]="tu.placeholder"
+          [value]="testEmail()"
+          (input)="testEmail.set($any($event.target).value)"
+        />
+      </label>
+      <button type="submit" class="btn btn--primary" [disabled]="copying() || !testEmail().trim()">
+        {{ copying() ? tu.copying : tu.copy }}
+      </button>
+    </form>
+    @if (copyResult(); as r) {
+      <p class="test-user__done" role="status">{{ tu.done(r) }}</p>
+    }
+    @if (copyError(); as e) {
+      <p class="alert" role="alert">{{ e }}</p>
+    }
+    <p class="muted test-user__hint">{{ tu.hint }}</p>
   </section>
 }
