@@ -21,7 +21,7 @@ public static class AdminEndpoints
 
     public record AdminUserDto(
         Guid Id, string Email, string? Name, string? SignInProvider, DateTimeOffset CreatedAt, DateTimeOffset? LastSeenAt,
-        bool Onboarded, bool HasDemo, Steps Steps, int StepsDone,
+        bool Onboarded, bool HasDemo, bool IsTestUser, Steps Steps, int StepsDone,
         int Accounts, int Homes, int Transactions, int Balances, int Scenarios);
 
     public record TotalsDto(int Users, int NewLast7Days, int NewLast30Days, int Activated, int ActiveLast7Days);
@@ -46,11 +46,13 @@ public static class AdminEndpoints
         // Lets the app show the "Admin" menu item.
         admin.MapGet("/access", () => Results.NoContent());
 
+        admin.MapTestUserEndpoints();
+
         admin.MapGet("/overview", async (FireCalcDbContext db, CancellationToken ct) =>
         {
             var users = await db.Users.AsNoTracking()
                 .OrderByDescending(u => u.CreatedAt)
-                .Select(u => new { u.Id, u.Email, u.Name, u.SignInProvider, u.CreatedAt, u.LastSeenAt, u.OnboardedAt, u.BirthDate })
+                .Select(u => new { u.Id, u.Email, u.Name, u.SignInProvider, u.CreatedAt, u.LastSeenAt, u.OnboardedAt, u.BirthDate, u.IsTestUser })
                 .ToListAsync(ct);
 
             // Example data never counts as the user's own.
@@ -94,23 +96,25 @@ public static class AdminEndpoints
                     Profile: u.BirthDate is not null,
                     Scenario: scenarioCount > 0);
                 return new AdminUserDto(
-                    u.Id, u.Email, u.Name, u.SignInProvider, u.CreatedAt, u.LastSeenAt, u.OnboardedAt is not null, demo.Contains(u.Id),
+                    u.Id, u.Email, u.Name, u.SignInProvider, u.CreatedAt, u.LastSeenAt, u.OnboardedAt is not null, demo.Contains(u.Id), u.IsTestUser,
                     steps, steps.CountDone(), accountCount, homeCount, transactionCount, balances.GetValueOrDefault(u.Id), scenarioCount);
             }).ToArray();
 
+            // Test users are listed, but the numbers are about real people.
+            var real = rows.Where(r => !r.IsTestUser).ToArray();
             var now = DateTimeOffset.UtcNow;
             var totals = new TotalsDto(
-                rows.Length,
-                rows.Count(r => r.CreatedAt >= now.AddDays(-7)),
-                rows.Count(r => r.CreatedAt >= now.AddDays(-30)),
-                rows.Count(r => r.Steps.Account),
-                rows.Count(r => r.LastSeenAt >= now.AddDays(-7)));
+                real.Length,
+                real.Count(r => r.CreatedAt >= now.AddDays(-7)),
+                real.Count(r => r.CreatedAt >= now.AddDays(-30)),
+                real.Count(r => r.Steps.Account),
+                real.Count(r => r.LastSeenAt >= now.AddDays(-7)));
 
             // Weeks start on Monday (Danish weeks), oldest first, ending with this week.
             var today = DateOnly.FromDateTime(now.UtcDateTime);
             var thisWeek = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
             var weeks = Enumerable.Range(0, Weeks).Select(i => thisWeek.AddDays(7 * (i - Weeks + 1))).ToArray();
-            var signUps = weeks.Select(start => new WeekDto(start, rows.Count(r =>
+            var signUps = weeks.Select(start => new WeekDto(start, real.Count(r =>
             {
                 var day = DateOnly.FromDateTime(r.CreatedAt.UtcDateTime);
                 return day >= start && day < start.AddDays(7);
@@ -118,12 +122,12 @@ public static class AdminEndpoints
 
             FunnelStepDto[] funnel =
             [
-                new("signedUp", rows.Length),
-                new("account", rows.Count(r => r.Steps.Account)),
-                new("import", rows.Count(r => r.Steps.Import)),
-                new("goal", rows.Count(r => r.Steps.Goal)),
-                new("profile", rows.Count(r => r.Steps.Profile)),
-                new("scenario", rows.Count(r => r.Steps.Scenario)),
+                new("signedUp", real.Length),
+                new("account", real.Count(r => r.Steps.Account)),
+                new("import", real.Count(r => r.Steps.Import)),
+                new("goal", real.Count(r => r.Steps.Goal)),
+                new("profile", real.Count(r => r.Steps.Profile)),
+                new("scenario", real.Count(r => r.Steps.Scenario)),
             ];
 
             return new OverviewDto(totals, signUps, funnel, rows);

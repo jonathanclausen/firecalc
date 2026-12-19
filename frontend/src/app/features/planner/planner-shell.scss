@@ -246,6 +246,12 @@
   display: none;
 }
 
+// Only holds the phone menu sheet, which is fixed to the screen. Without a box of its own it doesn't take
+// a cell in the sidebar grid, which on wide screens pushed the page below the sidebar.
+.appmenu--layer {
+  display: contents;
+}
+
 @media (max-width: 900px) {
   .app {
     display: block;

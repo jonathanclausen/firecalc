@@ -32,6 +32,11 @@ public class User
     public DateTimeOffset? LastSeenAt { get; set; }
     /// <summary>How the user last signed in (Firebase's provider id: google.com, facebook.com, password).</summary>
     public string? SignInProvider { get; set; }
+    /// <summary>
+    /// Made from the admin page as an anonymised copy of an admin's data. Only such users can be overwritten
+    /// by copying again, and they are left out of the admin page's totals.
+    /// </summary>
+    public bool IsTestUser { get; set; }
 }
 
 public class Account

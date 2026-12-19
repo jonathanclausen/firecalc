@@ -475,6 +475,28 @@ const da = {
       },
       never: 'Aldrig',
       demoTag: 'Eksempeldata',
+      testTag: 'Testbruger',
+      testUser: {
+        title: 'Testbruger',
+        text: 'Kopiér dine egne data til en testbruger uden personlige detaljer: konti, boliger, lån og planer får neutrale navne, noter og fødselsdag fjernes, og alle beløb ganges med en tilfældig faktor mellem 0,7 og 1,3, som ikke gemmes. Datoer og værdipapirer er de samme.',
+        email: 'Testbrugerens email',
+        placeholder: 'fx test@dit-domæne.dk',
+        copy: 'Kopiér mine data',
+        copying: 'Kopierer …',
+        done: (r: {
+          created: boolean;
+          email: string;
+          accounts: number;
+          transactions: number;
+          homes: number;
+          scenarios: number;
+        }) =>
+          `${r.created ? 'Oprettet' : 'Opdateret'}: ${r.email} med ${r.accounts} ${r.accounts === 1 ? 'konto' : 'konti'}, ${r.transactions} ${r.transactions === 1 ? 'handel' : 'handler'}, ${r.homes} ${r.homes === 1 ? 'bolig' : 'boliger'} og ${r.scenarios} ${r.scenarios === 1 ? 'plan' : 'planer'}.`,
+        realUser: 'Den email hører til en rigtig bruger. Deres data bliver aldrig overskrevet.',
+        invalid: 'Skriv en gyldig email, som ikke er din egen.',
+        failed: 'Kopieringen mislykkedes. Prøv igen.',
+        hint: 'Log ind med emailen (link, adgangskode eller Google) for at bruge testbrugeren. Kopierer du igen, erstattes testbrugerens data.',
+      },
       providers: {
         'google.com': 'Google',
         'facebook.com': 'Facebook',
@@ -1613,6 +1635,28 @@ const en: Translations = {
       },
       never: 'Never',
       demoTag: 'Example data',
+      testTag: 'Test user',
+      testUser: {
+        title: 'Test user',
+        text: 'Copy your own data to a test user without personal details: accounts, homes, loans and plans get plain names, notes and birthday are removed, and every amount is multiplied by a random factor between 0.7 and 1.3 that is not stored. Dates and securities stay the same.',
+        email: "Test user's email",
+        placeholder: 'e.g. test@your-domain.com',
+        copy: 'Copy my data',
+        copying: 'Copying …',
+        done: (r: {
+          created: boolean;
+          email: string;
+          accounts: number;
+          transactions: number;
+          homes: number;
+          scenarios: number;
+        }) =>
+          `${r.created ? 'Created' : 'Updated'}: ${r.email} with ${r.accounts} account${r.accounts === 1 ? '' : 's'}, ${r.transactions} transaction${r.transactions === 1 ? '' : 's'}, ${r.homes} home${r.homes === 1 ? '' : 's'} and ${r.scenarios} plan${r.scenarios === 1 ? '' : 's'}.`,
+        realUser: 'That email belongs to a real user. Their data is never overwritten.',
+        invalid: 'Enter a valid email that is not your own.',
+        failed: 'The copy failed. Try again.',
+        hint: "Sign in with the email (link, password or Google) to use the test user. Copying again replaces the test user's data.",
+      },
       providers: {
         'google.com': 'Google',
         'facebook.com': 'Facebook',
