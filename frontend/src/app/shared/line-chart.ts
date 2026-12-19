@@ -8,8 +8,8 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { I18n } from '../../../../core/i18n/i18n';
-import { niceStep } from '../../../../shared/chart-scale';
+import { I18n } from '../core/i18n/i18n';
+import { niceStep } from './chart-scale';
 
 const HEIGHT = 240;
 const PAD = { top: 12, right: 16, bottom: 28, left: 60 };
@@ -25,7 +25,8 @@ export interface LineSeries {
   /** Class suffix for the line colour, e.g. "value" → .line--value. */
   key: string;
   label: string;
-  values: number[];
+  /** One per date; null leaves a gap, e.g. a projection that starts today. */
+  values: (number | null)[];
   dashed?: boolean;
 }
 
@@ -104,7 +105,9 @@ export class LineChart {
 
   /** Ticks cover the data with nice steps; the axis includes zero when values sit near it. */
   protected readonly yTicks = computed(() => {
-    const all = this.series().flatMap((s) => s.values);
+    const all = this.series()
+      .flatMap((s) => s.values)
+      .filter((v): v is number => v !== null);
     const fit = this.fitData() && all.length > 0;
     let min = fit ? Math.min(...all) : Math.min(0, ...all);
     let max = fit ? Math.max(...all) : Math.max(0, ...all);
@@ -173,10 +176,15 @@ export class LineChart {
   protected readonly paths = computed(() =>
     this.series().map((s) => ({
       ...s,
-      d: s.values.length
-        ? 'M' +
-          s.values.map((v, i) => `${this.xAt(i).toFixed(1)},${this.y(v).toFixed(1)}`).join(' L')
-        : '',
+      // A null ends the line; the next value starts a new piece.
+      d: s.values
+        .map((v, i) =>
+          v === null
+            ? ''
+            : `${i === 0 || s.values[i - 1] === null ? 'M' : 'L'}${this.xAt(i).toFixed(1)},${this.y(v).toFixed(1)}`,
+        )
+        .join(' ')
+        .trim(),
     })),
   );
 

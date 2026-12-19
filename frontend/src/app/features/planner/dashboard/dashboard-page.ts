@@ -14,13 +14,13 @@ import { CurrencySettings } from '../../../core/settings/currency';
 import { MoneyPipe } from '../../../shared/money.pipe';
 import { HelpTip } from '../../../shared/help-tip';
 import { GettingStarted } from '../onboarding/getting-started';
-import { NetWorthChart } from './net-worth-chart';
+import { LineChart, LineSeries } from '../../../shared/line-chart';
 
 export const INCLUDE_HOME_KEY = 'firecalc.includeHome';
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [Skeleton, RouterLink, MoneyPipe, NetWorthChart, HelpTip, GettingStarted],
+  imports: [Skeleton, RouterLink, MoneyPipe, LineChart, HelpTip, GettingStarted],
   templateUrl: './dashboard-page.html',
   styleUrl: './dashboard-page.scss',
 })
@@ -81,6 +81,18 @@ export class DashboardPage {
       months === null ? undefined : requiredMonthlySaving(current, goal.targetAmount, months, rate);
     return { ...progress, rate, needed, barPct: Math.min(100, Math.max(0, progress.progressPct)) };
   });
+
+  /** Net worth over time as one line, drawn like the portfolio chart. */
+  protected readonly chartDates = computed(() => (this.view()?.series ?? []).map((p) => p.date));
+  protected readonly chartSeries = computed<LineSeries[]>(() => [
+    {
+      key: 'value',
+      label: this.i18n.t().chart.netWorth,
+      values: (this.view()?.series ?? []).map((p) => p.total),
+    },
+  ]);
+  protected readonly chartFormat = (value: number, compact: boolean) =>
+    this.currencySettings.format(value, { compact, currency: this.currency() });
 
   protected signed(value: number) {
     const text = this.currencySettings.format(value, { currency: this.currency() });

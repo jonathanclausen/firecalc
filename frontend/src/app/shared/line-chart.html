@@ -79,12 +79,10 @@
           [attr.y2]="height - pad.bottom"
         />
         @for (s of series(); track s.key) {
-          <circle
-            class="marker marker--{{ s.key }}"
-            r="5"
-            [attr.cx]="xAt(i)"
-            [attr.cy]="y(s.values[i])"
-          />
+          @let v = s.values[i];
+          @if (v !== null) {
+            <circle class="marker marker--{{ s.key }}" r="5" [attr.cx]="xAt(i)" [attr.cy]="y(v)" />
+          }
         }
       }
 
@@ -95,7 +93,7 @@
             class="trade trade--{{ kind }}"
             r="4.5"
             [attr.cx]="xAt(p.index) + (k - (p.kinds.length - 1) / 2) * 7"
-            [attr.cy]="y(series()[0].values[p.index])"
+            [attr.cy]="y(series()[0].values[p.index] ?? 0)"
           />
         }
       }
@@ -122,13 +120,16 @@
       >
         <div class="tooltip__title">{{ label(i, false) }}</div>
         @for (s of series(); track s.key) {
-          <div class="tooltip__row">
-            <span
-              ><i class="key key--{{ s.key }}" [class.key--dashed]="s.dashed"></i
-              >{{ s.label }}</span
-            >
-            <strong>{{ format()(s.values[i], false) }}</strong>
-          </div>
+          @let v = s.values[i];
+          @if (v !== null) {
+            <div class="tooltip__row">
+              <span
+                ><i class="key key--{{ s.key }}" [class.key--dashed]="s.dashed"></i
+                >{{ s.label }}</span
+              >
+              <strong>{{ format()(v, false) }}</strong>
+            </div>
+          }
         }
         @for (m of hoveredMarks(); track $index) {
           <div class="tooltip__trade">

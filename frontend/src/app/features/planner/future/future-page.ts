@@ -16,7 +16,7 @@ import { CurrencySettings } from '../../../core/settings/currency';
 import { readStorage, writeStorage } from '../../../core/storage';
 import { MoneyPipe } from '../../../shared/money.pipe';
 import { INCLUDE_HOME_KEY } from '../dashboard/dashboard-page';
-import { LineChart, LineSeries } from '../portfolio/history/line-chart';
+import { LineChart, LineSeries } from '../../../shared/line-chart';
 import { CurrentCourse } from './current-course';
 import { SCENARIO_KEYS, startingPoint, yearly } from './future-data';
 

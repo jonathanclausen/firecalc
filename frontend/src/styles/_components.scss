@@ -293,3 +293,28 @@
     font-weight: 600;
   }
 }
+
+// A chart that runs from screen edge to screen edge on a phone, past the page's gutter,
+// like the one on Portefølje. Put it straight on the page, not inside a .card.
+.chart-bleed {
+  @media (max-width: 900px) {
+    margin-inline: calc(-1 * (var(--gutter) + env(safe-area-inset-left)))
+      calc(-1 * (var(--gutter) + env(safe-area-inset-right)));
+  }
+}
+
+// Inside a card it runs to the card's edges instead, on every screen size.
+.card .chart-bleed {
+  margin-inline: calc(-1 * var(--space-5));
+}
+
+// The legend keeps the text's inset while the plot runs to the edges.
+.chart-bleed .legend {
+  @media (max-width: 900px) {
+    padding-inline: var(--gutter);
+  }
+}
+
+.card .chart-bleed .legend {
+  padding-inline: var(--space-5);
+}

@@ -25,7 +25,7 @@
   </small>
 </section>
 
-<div class="chart" [class.chart--loading]="loading()">
+<div class="chart chart-bleed" [class.chart--loading]="loading()">
   @if (period.history.error()) {
     <p class="alert" role="alert">{{ h.error }}</p>
   } @else if (period.history.hasValue() && dates().length < 2) {
