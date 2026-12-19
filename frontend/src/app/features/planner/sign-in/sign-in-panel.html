@@ -1,23 +1,16 @@
 @let s = i18n.t().planner.signIn;
-@let confirming = auth.linkNeedsEmail();
-@let usesPassword = !confirming && (mode() === 'signIn' || mode() === 'signUp');
-@if (confirming) {
-  <h1>{{ s.confirmTitle }}</h1>
-  <p>{{ s.confirmText }}</p>
-} @else {
-  @switch (mode()) {
-    @case ('signUp') {
-      <h1>{{ s.signUpTitle }}</h1>
-      <p>{{ s.signUpText }}</p>
-    }
-    @case ('reset') {
-      <h1>{{ s.resetTitle }}</h1>
-      <p>{{ s.resetText }}</p>
-    }
-    @default {
-      <h1>{{ s.title }}</h1>
-      <p>{{ s.text }}</p>
-    }
+@switch (mode()) {
+  @case ('signUp') {
+    <h1>{{ s.signUpTitle }}</h1>
+    <p>{{ s.signUpText }}</p>
+  }
+  @case ('reset') {
+    <h1>{{ s.resetTitle }}</h1>
+    <p>{{ s.resetText }}</p>
+  }
+  @default {
+    <h1>{{ s.title }}</h1>
+    <p>{{ s.text }}</p>
   }
 }
 
@@ -31,7 +24,7 @@
 }
 
 <div class="sign-in">
-  @if (!confirming && mode() !== 'reset') {
+  @if (mode() !== 'reset') {
     <button type="button" class="provider" [disabled]="busy() !== null" (click)="google()">
       @if (busy() === 'google') {
         <span class="spinner" aria-hidden="true"></span>
@@ -62,10 +55,7 @@
     </p>
   }
 
-  @if (linkSentTo(); as sentTo) {
-    <p class="notice" role="status">{{ s.linkSent(sentTo) }}</p>
-    <button type="button" class="link-button" (click)="setMode('link')">{{ s.linkOther }}</button>
-  } @else if (resetSentTo(); as sentTo) {
+  @if (resetSentTo(); as sentTo) {
     <p class="notice" role="status">{{ s.resetSent(sentTo) }}</p>
   } @else {
     <form (submit)="submit($event)">
@@ -79,7 +69,7 @@
           (input)="email.set($any($event.target).value)"
         />
       </label>
-      @if (usesPassword) {
+      @if (mode() !== 'reset') {
         <label class="form-field">
           <span>{{ mode() === 'signUp' ? s.newPassword : s.password }}</span>
           <input
@@ -92,7 +82,7 @@
           />
         </label>
       }
-      @if (!confirming && mode() === 'signIn') {
+      @if (mode() === 'signIn') {
         <button type="button" class="link-button forgot" (click)="setMode('reset')">
           {{ s.forgot }}
         </button>
@@ -101,62 +91,39 @@
         @if (busy() === 'form') {
           <span class="spinner" aria-hidden="true"></span>
         }
-        @if (confirming) {
-          {{ s.submitConfirm }}
-        } @else {
-          @switch (mode()) {
-            @case ('link') {
-              {{ s.submitLink }}
-            }
-            @case ('signUp') {
-              {{ s.submitSignUp }}
-            }
-            @case ('reset') {
-              {{ s.submitReset }}
-            }
-            @default {
-              {{ s.submitSignIn }}
-            }
+        @switch (mode()) {
+          @case ('signUp') {
+            {{ s.submitSignUp }}
+          }
+          @case ('reset') {
+            {{ s.submitReset }}
+          }
+          @default {
+            {{ s.submitSignIn }}
           }
         }
       </button>
-      @if (!confirming && mode() === 'link') {
-        <p class="hint">{{ s.linkHint }}</p>
-      }
     </form>
   }
 
-  <p class="switch">
-    @if (confirming) {
-      <button type="button" class="link-button" (click)="cancelConfirm()">{{ s.back }}</button>
-    } @else {
-      @switch (mode()) {
-        @case ('link') {
-          <button type="button" class="link-button" (click)="setMode('signIn')">
-            {{ s.toPassword }}
-          </button>
-        }
-        @case ('signIn') {
-          {{ s.noAccount }}
-          <button type="button" class="link-button" (click)="setMode('signUp')">
-            {{ s.toSignUp }}
-          </button>
-          <br />
-          <button type="button" class="link-button" (click)="setMode('link')">
-            {{ s.toLink }}
-          </button>
-        }
-        @case ('signUp') {
-          {{ s.haveAccount }}
-          <button type="button" class="link-button" (click)="setMode('signIn')">
-            {{ s.toSignIn }}
-          </button>
-        }
-        @default {
-          <button type="button" class="link-button" (click)="setMode('signIn')">
-            {{ s.back }}
-          </button>
-        }
+  <p class="mode-switch">
+    @switch (mode()) {
+      @case ('signIn') {
+        {{ s.noAccount }}
+        <button type="button" class="link-button" (click)="setMode('signUp')">
+          {{ s.toSignUp }}
+        </button>
+      }
+      @case ('signUp') {
+        {{ s.haveAccount }}
+        <button type="button" class="link-button" (click)="setMode('signIn')">
+          {{ s.toSignIn }}
+        </button>
+      }
+      @default {
+        <button type="button" class="link-button" (click)="setMode('signIn')">
+          {{ s.back }}
+        </button>
       }
     }
   </p>
