@@ -161,18 +161,6 @@ const da = {
       submitSignIn: 'Log ind',
       submitSignUp: 'Opret konto',
       submitReset: 'Send link',
-      submitLink: 'Send mig et login-link',
-      linkHint:
-        'Vi sender et link, der logger dig ind. Ingen adgangskode. Er du ny, opretter linket din konto.',
-      linkSent: (email: string) =>
-        `Tjek din indbakke. Vi har sendt et login-link til ${email}. Åbn det på denne enhed, så er du logget ind. Tjek også spam.`,
-      linkOther: 'Send igen eller brug en anden email',
-      toPassword: 'Log ind med adgangskode i stedet',
-      toLink: 'Log ind uden adgangskode',
-      confirmTitle: 'Hvilken email fik linket?',
-      confirmText:
-        'Linket blev åbnet i en anden browser end den, der bad om det. Skriv din email for at logge ind.',
-      submitConfirm: 'Log ind',
       forgot: 'Glemt adgangskode?',
       noAccount: 'Ny her?',
       toSignUp: 'Opret en konto',
@@ -205,8 +193,6 @@ const da = {
         popupBlocked: 'Browseren blokerede login-vinduet. Tillad pop op-vinduer og prøv igen.',
         linkedElsewhere: 'Det login hører allerede til en anden Stonks-konto.',
         recentLogin: 'Log ud og ind igen, og prøv så igen.',
-        linkExpired: 'Login-linket er brugt eller udløbet. Få et nyt herunder.',
-        linkDisabled: 'Login med link er ikke slået til endnu. Brug en af de andre måder.',
         generic: 'Noget gik galt. Prøv igen.',
       },
     },
@@ -219,7 +205,7 @@ const da = {
       providers: {
         'google.com': 'Google',
         'facebook.com': 'Facebook',
-        password: 'Email (link eller adgangskode)',
+        password: 'Email og adgangskode',
       } as Record<string, string>,
       linked: 'Tilknyttet',
       link: 'Tilknyt',
@@ -495,12 +481,12 @@ const da = {
         realUser: 'Den email hører til en rigtig bruger. Deres data bliver aldrig overskrevet.',
         invalid: 'Skriv en gyldig email, som ikke er din egen.',
         failed: 'Kopieringen mislykkedes. Prøv igen.',
-        hint: 'Log ind med emailen (link, adgangskode eller Google) for at bruge testbrugeren. Kopierer du igen, erstattes testbrugerens data.',
+        hint: 'Log ind med emailen (adgangskode eller Google) for at bruge testbrugeren. Kopierer du igen, erstattes testbrugerens data.',
       },
       providers: {
         'google.com': 'Google',
         'facebook.com': 'Facebook',
-        password: 'Email (link eller adgangskode)',
+        password: 'Email og adgangskode',
       } as Record<string, string>,
       counts: (accounts: number, homes: number, transactions: number, balances: number) =>
         [
@@ -1321,18 +1307,6 @@ const en: Translations = {
       submitSignIn: 'Sign in',
       submitSignUp: 'Create account',
       submitReset: 'Send link',
-      submitLink: 'Email me a sign-in link',
-      linkHint:
-        "We'll send a link that signs you in. No password. If you're new, the link creates your account.",
-      linkSent: (email: string) =>
-        `Check your inbox. We've sent a sign-in link to ${email}. Open it on this device and you're signed in. Check spam too.`,
-      linkOther: 'Send again or use another email',
-      toPassword: 'Sign in with a password instead',
-      toLink: 'Sign in without a password',
-      confirmTitle: 'Which email got the link?',
-      confirmText:
-        'The link was opened in a different browser than the one that asked for it. Enter your email to sign in.',
-      submitConfirm: 'Sign in',
       forgot: 'Forgot password?',
       noAccount: 'New here?',
       toSignUp: 'Create an account',
@@ -1366,8 +1340,6 @@ const en: Translations = {
         popupBlocked: 'The browser blocked the sign-in window. Allow pop-ups and try again.',
         linkedElsewhere: 'That login already belongs to another Stonks account.',
         recentLogin: 'Sign out and in again, then try once more.',
-        linkExpired: 'The sign-in link was already used or has expired. Get a new one below.',
-        linkDisabled: "Sign-in links aren't switched on yet. Use one of the other ways.",
         generic: 'Something went wrong. Please try again.',
       },
     },
@@ -1380,7 +1352,7 @@ const en: Translations = {
       providers: {
         'google.com': 'Google',
         'facebook.com': 'Facebook',
-        password: 'Email (link or password)',
+        password: 'Email and password',
       } as Record<string, string>,
       linked: 'Linked',
       link: 'Link',
@@ -1655,12 +1627,12 @@ const en: Translations = {
         realUser: 'That email belongs to a real user. Their data is never overwritten.',
         invalid: 'Enter a valid email that is not your own.',
         failed: 'The copy failed. Try again.',
-        hint: "Sign in with the email (link, password or Google) to use the test user. Copying again replaces the test user's data.",
+        hint: "Sign in with the email (password or Google) to use the test user. Copying again replaces the test user's data.",
       },
       providers: {
         'google.com': 'Google',
         'facebook.com': 'Facebook',
-        password: 'Email (link or password)',
+        password: 'Email and password',
       } as Record<string, string>,
       counts: (accounts: number, homes: number, transactions: number, balances: number) =>
         [
