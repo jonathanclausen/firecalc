@@ -71,7 +71,11 @@
             </button>
           </div>
         }
-        <button type="button" class="add-button" (click)="addChange()">
+        <button
+          type="button"
+          class="btn btn--secondary btn--small add-button"
+          (click)="addChange()"
+        >
           <span aria-hidden="true">+</span> {{ t.addChange }}
         </button>
       </div>
@@ -90,9 +94,9 @@
         </select>
       </div>
 
-      <div class="segmented" role="radiogroup" [attr.aria-label]="t.depositAt">
-        <span class="segmented__label">{{ t.depositAt }}</span>
-        <div class="segmented__options">
+      <div class="timing" role="radiogroup" [attr.aria-label]="t.depositAt">
+        <span class="timing__label">{{ t.depositAt }}</span>
+        <div class="segmented segmented--block">
           <label [class.active]="contributionTiming() === 'start'">
             <input
               type="radio"

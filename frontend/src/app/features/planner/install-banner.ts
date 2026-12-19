@@ -61,10 +61,10 @@ const SNOOZE_MS = 30 * 24 * 60 * 60 * 1000;
       bottom: calc(78px + env(safe-area-inset-bottom));
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 12px 10px 12px 12px;
+      gap: var(--space-3);
+      padding: var(--space-3) var(--space-2-5) var(--space-3) var(--space-3);
       border: 1px solid var(--border);
-      border-radius: 18px;
+      border-radius: var(--radius-lg);
       background: color-mix(in srgb, var(--surface-raised) 88%, transparent);
       backdrop-filter: saturate(1.6) blur(16px);
       -webkit-backdrop-filter: saturate(1.6) blur(16px);
@@ -89,7 +89,7 @@ const SNOOZE_MS = 30 * 24 * 60 * 60 * 1000;
       flex: none;
       width: 44px;
       height: 44px;
-      border-radius: 11px;
+      border-radius: var(--radius-sm);
     }
 
     .install__text {
@@ -97,12 +97,12 @@ const SNOOZE_MS = 30 * 24 * 60 * 60 * 1000;
       flex: 1;
       flex-direction: column;
       min-width: 0;
-      font-size: 0.8125rem;
+      font-size: var(--font-sm);
       line-height: 1.35;
       color: var(--text-secondary);
 
       strong {
-        font-size: 0.9375rem;
+        font-size: var(--font-base);
         color: var(--text-primary);
       }
     }
@@ -121,7 +121,7 @@ const SNOOZE_MS = 30 * 24 * 60 * 60 * 1000;
 
     .install__go {
       flex: none;
-      padding: 8px 14px;
+      padding: var(--space-2) 14px;
     }
 
     .install__close {

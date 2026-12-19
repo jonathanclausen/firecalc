@@ -3,7 +3,7 @@ import { Component, computed, inject, input, output, signal } from '@angular/cor
 import { Portfolio } from '../../../../core/api/planner-api';
 import { I18n } from '../../../../core/i18n/i18n';
 import { CurrencySettings } from '../../../../core/settings/currency';
-import { LineChart, LineSeries } from '../history/line-chart';
+import { LineChart, LineSeries } from '../../../../shared/line-chart';
 import { PeriodPicker } from './period-picker';
 import { PortfolioPeriod, securityRows } from './portfolio-period';
 import { SecurityRowView } from './security-row';

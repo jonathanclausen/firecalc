@@ -39,7 +39,7 @@ import { I18n } from '../core/i18n/i18n';
   styles: `
     .skeleton {
       display: grid;
-      gap: 16px;
+      gap: var(--space-4);
     }
     .skeleton__label {
       position: absolute;
@@ -52,12 +52,12 @@ import { I18n } from '../core/i18n/i18n';
     .skeleton__tiles {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-      gap: 16px;
+      gap: var(--space-4);
     }
     .skeleton__tile,
     .skeleton__rows {
       display: grid;
-      gap: 12px;
+      gap: var(--space-3);
       padding: 18px;
       border: 1px solid var(--border);
       border-radius: var(--radius);
@@ -66,11 +66,11 @@ import { I18n } from '../core/i18n/i18n';
     .skeleton__row {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: var(--space-3);
     }
     .bone {
       display: block;
-      border-radius: 6px;
+      border-radius: var(--radius-xs);
       background: linear-gradient(
         90deg,
         var(--surface-hover) 0%,

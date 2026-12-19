@@ -5,7 +5,7 @@
 .course {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
 
   .card__header {
     margin-bottom: 0;
@@ -13,8 +13,8 @@
 }
 
 h3 {
-  margin: 8px 0 0;
-  font-size: 0.9375rem;
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-base);
 }
 
 .basis {
@@ -24,7 +24,7 @@ h3 {
 .cards {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--space-3);
 
   @media (max-width: 700px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -34,28 +34,28 @@ h3 {
 .kpi {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 14px 16px;
+  gap: var(--space-1);
+  padding: 14px var(--space-4);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
 
   strong {
-    font-size: 1.125rem;
+    font-size: var(--font-xl);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
   }
 
   @media (max-width: 700px) {
-    padding: 10px 12px;
+    padding: var(--space-2-5) var(--space-3);
 
     strong {
-      font-size: 0.9375rem;
+      font-size: var(--font-base);
     }
   }
 
   small {
-    font-size: 0.75rem;
+    font-size: var(--font-xs);
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
 
@@ -69,14 +69,14 @@ h3 {
 }
 
 .kpi__label {
-  font-size: 0.8125rem;
+  font-size: var(--font-sm);
   color: var(--text-muted);
 }
 
 .rates {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 12px;
+  gap: var(--space-3);
 
   @media (max-width: 700px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -91,11 +91,11 @@ h3 {
 .entries {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .entry-group h3 {
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-1);
 }
 
 .data-table {
@@ -105,7 +105,7 @@ h3 {
 
   small {
     display: block;
-    font-size: 0.75rem;
+    font-size: var(--font-xs);
   }
 
   tfoot td {
@@ -119,5 +119,5 @@ h3 {
 }
 
 .note {
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
 }

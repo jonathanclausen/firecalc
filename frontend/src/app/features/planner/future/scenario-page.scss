@@ -5,7 +5,7 @@
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: 24px;
+  gap: var(--space-6);
   align-items: start;
 
   @media (max-width: 1000px) {
@@ -14,35 +14,35 @@
 }
 
 h2 {
-  margin: 8px 0 0;
-  font-size: 1rem;
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-lg);
 }
 
 .scenario-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 24px;
+  gap: var(--space-4);
+  padding: var(--space-6);
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .event {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 1fr) auto;
   align-items: end;
-  gap: 12px;
+  gap: var(--space-3);
   margin: 0;
-  padding: 12px;
+  padding: var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
 
   .link-button {
-    padding-bottom: 10px;
+    padding-bottom: var(--space-2-5);
   }
 
   @media (max-width: 560px) {
@@ -58,8 +58,8 @@ h2 {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin-top: 8px;
+  gap: var(--space-2-5);
+  margin-top: var(--space-2);
 
   .link-button {
     margin-left: auto;
@@ -71,7 +71,7 @@ h2 {
   top: 24px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
 
   h2 {
     margin: 0;
@@ -85,21 +85,21 @@ h2 {
 .kpis {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .kpi {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 
   span {
-    font-size: 0.8125rem;
+    font-size: var(--font-sm);
     color: var(--text-muted);
   }
 
   strong {
-    font-size: 1.125rem;
+    font-size: var(--font-xl);
     font-variant-numeric: tabular-nums;
   }
 

@@ -109,7 +109,11 @@
                         [value]="m?.name ?? a.accountName"
                         (input)="setName(a.brokerAccount, $any($event.target).value)"
                       />
-                      <div class="segmented" role="radiogroup" [attr.aria-label]="p.newType">
+                      <div
+                        class="segmented segmented--small"
+                        role="radiogroup"
+                        [attr.aria-label]="p.newType"
+                      >
                         @for (tt of taxTypes; track tt) {
                           <button
                             type="button"
@@ -176,7 +180,7 @@
                         {{ t.txTypes[row.type] }}
                         <small>{{ row.name }}</small>
                         @if (r.accounts.length > 1) {
-                          <span class="chip" [title]="targetName(row.brokerAccount)">{{
+                          <span class="badge target" [title]="targetName(row.brokerAccount)">{{
                             targetName(row.brokerAccount)
                           }}</span>
                         }

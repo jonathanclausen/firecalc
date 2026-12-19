@@ -12,7 +12,7 @@ import { I18n } from '../core/i18n/i18n';
     :host {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: var(--space-2);
       min-width: 0;
     }
 

@@ -67,29 +67,29 @@ interface Item {
       display: flex;
       flex-direction: column;
       gap: 14px;
-      margin-bottom: 20px;
+      margin-bottom: var(--space-5);
     }
 
     .checklist__header {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 12px;
+      gap: var(--space-3);
 
       h2 {
-        margin: 0 0 2px;
-        font-size: 1.0625rem;
+        margin: 0 0 var(--space-0-5);
+        font-size: var(--font-xl);
       }
     }
 
     .checklist__progress {
-      font-size: 0.8125rem;
+      font-size: var(--font-sm);
       color: var(--text-muted);
     }
 
     .checklist__bar {
       height: 6px;
-      border-radius: 999px;
+      border-radius: var(--radius-pill);
       background: var(--track);
       overflow: hidden;
 
@@ -105,17 +105,17 @@ interface Item {
     .checklist__items {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 8px;
+      gap: var(--space-2);
       margin: 0;
       padding: 0;
       list-style: none;
 
       a {
         display: flex;
-        gap: 10px;
+        gap: var(--space-2-5);
         height: 100%;
         box-sizing: border-box;
-        padding: 12px;
+        padding: var(--space-3);
         border: 1px solid var(--border);
         border-radius: var(--radius-sm);
         color: inherit;
@@ -129,11 +129,11 @@ interface Item {
 
       strong {
         display: block;
-        font-size: 0.875rem;
+        font-size: var(--font-md);
       }
 
       small {
-        font-size: 0.75rem;
+        font-size: var(--font-xs);
         color: var(--text-muted);
       }
 

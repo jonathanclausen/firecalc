@@ -1,7 +1,7 @@
 :host {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--space-6);
 }
 
 :host > .intro {
@@ -12,14 +12,14 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 20px;
+  gap: var(--space-3) var(--space-5);
 }
 
 .born {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 0.875rem;
+  gap: var(--space-2);
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 
@@ -30,11 +30,11 @@
 .birth {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 
   h2 {
     margin: 0;
-    font-size: 1.125rem;
+    font-size: var(--font-xl);
   }
 }
 
@@ -42,7 +42,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 12px;
+  gap: var(--space-3);
 
   .form-field {
     width: 220px;
@@ -52,38 +52,15 @@
 .controls {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 24px;
+  gap: var(--space-3) var(--space-6);
 }
 
 .chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 16px;
+  margin-bottom: var(--space-4);
 }
 
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  font: inherit;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--text-primary);
-  background: var(--surface-input);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  cursor: pointer;
-
-  &--off {
-    color: var(--text-muted);
-    background: transparent;
-
-    .chip__dot {
-      opacity: 0.35;
-    }
-  }
+.chip--off .chip__dot {
+  opacity: 0.35;
 }
 
 .chip__dot {
@@ -91,7 +68,7 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  margin-right: 6px;
+  margin-right: var(--space-1-5);
 
   .chip & {
     margin-right: 0;
@@ -115,8 +92,8 @@
 }
 
 .note {
-  margin-top: 12px;
-  font-size: 0.75rem;
+  margin-top: var(--space-3);
+  font-size: var(--font-xs);
 }
 
 .scenario-name {
@@ -133,7 +110,7 @@
 
 td small {
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
 }
 
 td.danger {
@@ -151,11 +128,11 @@ th {
 }
 
 .scenarios-intro {
-  margin-top: 16px;
+  margin-top: var(--space-4);
 
   h2 {
-    margin: 0 0 6px;
-    font-size: 1.5rem;
+    margin: 0 0 var(--space-1-5);
+    font-size: var(--font-3xl);
     letter-spacing: -0.01em;
   }
 }

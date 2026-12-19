@@ -8,7 +8,7 @@
   </div>
 </header>
 
-<div class="years" role="radiogroup" [attr.aria-label]="p.year">
+<div class="segmented years" role="radiogroup" [attr.aria-label]="p.year">
   @for (y of years; track y) {
     <button
       type="button"
@@ -43,7 +43,7 @@
       <span class="muted">{{ p.total }}</span>
       <strong class="value">{{ money(r.totalTax) }}</strong>
       <div class="meta">
-        <span class="pill">{{ p.estimate }}</span>
+        <span class="pill pill--warn">{{ p.estimate }}</span>
         <small class="muted">
           {{ p.pricesTo(i18n.date(r.asOf)) }} ·
           @if (d.positiveList.fetchedAt) {

@@ -38,12 +38,12 @@ let nextId = 0;
       position: relative;
       display: inline-flex;
       vertical-align: middle;
-      margin-left: 4px;
+      margin-left: var(--space-1);
     }
 
     .help-tip__button {
       display: inline-flex;
-      padding: 2px;
+      padding: var(--space-0-5);
       border: 0;
       border-radius: 50%;
       background: none;
@@ -78,13 +78,13 @@ let nextId = 0;
       transform: translateX(-50%);
       width: max-content;
       max-width: min(280px, 80vw);
-      padding: 10px 12px;
+      padding: var(--space-2-5) var(--space-3);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       background: var(--surface-raised);
       box-shadow: var(--shadow-md);
       color: var(--text-secondary);
-      font-size: 0.8125rem;
+      font-size: var(--font-sm);
       font-weight: 400;
       line-height: 1.45;
       text-align: left;
@@ -94,7 +94,7 @@ let nextId = 0;
 
       strong {
         display: block;
-        margin-bottom: 2px;
+        margin-bottom: var(--space-0-5);
         color: var(--text-primary);
       }
     }
