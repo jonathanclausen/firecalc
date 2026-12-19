@@ -8,18 +8,18 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-top: 4px;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
 }
 
 .gain {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  column-gap: 8px;
+  column-gap: var(--space-2);
 
   span {
-    font-size: 0.8125rem;
+    font-size: var(--font-sm);
     font-weight: 600;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -27,36 +27,8 @@
   }
 
   strong {
-    font-size: 1.125rem;
+    font-size: var(--font-xl);
     font-variant-numeric: tabular-nums;
-  }
-}
-
-.switch {
-  display: inline-flex;
-  flex: 0 0 auto;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 9px;
-  background: var(--surface-hover);
-
-  button {
-    min-height: 32px;
-    padding: 4px 14px;
-    border: 0;
-    border-radius: 7px;
-    background: transparent;
-    font: inherit;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: var(--text-secondary);
-    cursor: pointer;
-
-    &.active {
-      background: var(--surface-card);
-      color: var(--text-primary);
-      box-shadow: var(--shadow-sm);
-    }
   }
 }
 
@@ -68,11 +40,11 @@
   select {
     field-sizing: content;
     appearance: none;
-    padding: 4px 24px 4px 2px;
+    padding: var(--space-1) var(--space-6) var(--space-1) var(--space-0-5);
     border: 0;
     background: transparent;
     font: inherit;
-    font-size: 0.875rem;
+    font-size: var(--font-md);
     font-weight: 600;
     color: var(--accent);
     cursor: pointer;
@@ -93,7 +65,7 @@
 .content {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
   transition: opacity 0.15s;
 
   &--loading {
@@ -102,8 +74,8 @@
 }
 
 .group-title {
-  margin: 10px 4px -4px;
-  font-size: 0.8125rem;
+  margin: var(--space-2-5) var(--space-1) -4px;
+  font-size: var(--font-sm);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -111,8 +83,8 @@
 }
 
 .other {
-  margin: 0 4px;
-  font-size: 0.8125rem;
+  margin: 0 var(--space-1);
+  font-size: var(--font-sm);
   color: var(--text-muted);
 }
 
@@ -133,20 +105,20 @@
   position: absolute;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 10px;
+  gap: var(--space-0-5);
+  padding: var(--space-2-5);
   overflow: hidden;
   border: 3px solid var(--surface-page);
-  border-radius: 14px;
+  border-radius: var(--radius);
   color: var(--text-primary);
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: var(--font-sm);
   font-variant-numeric: tabular-nums;
   text-align: left;
   cursor: pointer;
 
   strong {
-    font-size: 0.9375rem;
+    font-size: var(--font-base);
     line-height: 1.2;
   }
 
@@ -160,7 +132,7 @@
 }
 
 .legend {
-  margin: -4px 4px 0;
-  font-size: 0.8125rem;
+  margin: -4px var(--space-1) 0;
+  font-size: var(--font-sm);
   text-align: center;
 }

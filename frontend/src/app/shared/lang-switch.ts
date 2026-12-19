@@ -24,19 +24,19 @@ import { I18n } from '../core/i18n/i18n';
     .lang {
       display: flex;
       padding: 3px;
-      gap: 2px;
+      gap: var(--space-0-5);
       background: var(--surface-input);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: var(--radius-sm);
     }
 
     button {
-      padding: 4px 9px;
+      padding: var(--space-1) 9px;
       border: 0;
-      border-radius: 6px;
+      border-radius: var(--radius-xs);
       background: none;
       font: inherit;
-      font-size: 0.75rem;
+      font-size: var(--font-xs);
       font-weight: 600;
       letter-spacing: 0.04em;
       color: var(--text-muted);

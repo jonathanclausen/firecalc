@@ -1,3 +1,4 @@
+@use 'styles/components';
 @use 'styles/planner';
 
 // Design tokens. Light is the default; dark follows the OS unless data-theme says otherwise.
@@ -5,8 +6,43 @@
   color-scheme: light;
   --page-width: 1200px;
   --gutter: 24px;
-  --radius: 14px;
+
+  // Corner radii, from small marks up to cards. Use these, never a pixel value.
+  --radius-2xs: 3px;
+  --radius-xs: 6px;
   --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius: 14px;
+  --radius-lg: 20px; // bottom sheets and banners
+  --radius-pill: 999px;
+
+  // Type scale. Body text is 15px (--font-base); everything else picks a step from here.
+  --font-2xs: 0.6875rem; // 11px: chart axes, tiny badges
+  --font-xs: 0.75rem; // 12px: captions, eyebrows
+  --font-sm: 0.8125rem; // 13px: secondary text, small controls
+  --font-md: 0.875rem; // 14px: buttons, table cells
+  --font-base: 0.9375rem; // 15px: body
+  --font-lg: 1rem; // 16px: card titles
+  --font-xl: 1.125rem; // 18px: section titles
+  --font-2xl: 1.25rem; // 20px
+  --font-3xl: 1.5rem; // 24px
+  --font-4xl: 1.75rem; // 28px: big numbers
+  --font-5xl: 2rem; // 32px
+  --font-6xl: 2.25rem; // 36px: the net worth figure
+
+  // Spacing on a 4px grid (with half steps for tight controls).
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-1-5: 6px;
+  --space-2: 8px;
+  --space-2-5: 10px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
 
   --surface-page: #f4f6fa;
   --surface-card: #ffffff;
@@ -173,7 +209,7 @@ body {
     'Segoe UI',
     Roboto,
     sans-serif;
-  font-size: 15px;
+  font-size: var(--font-base);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }

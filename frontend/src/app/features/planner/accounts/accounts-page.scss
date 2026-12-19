@@ -5,20 +5,20 @@
 .stack {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--space-6);
   max-width: 760px;
 }
 
 .add h2 {
   margin: 0 0 14px;
-  font-size: 1rem;
+  font-size: var(--font-lg);
 }
 
 .add__row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 170px auto;
   align-items: end;
-  gap: 12px;
+  gap: var(--space-3);
 
   @media (max-width: 560px) {
     grid-template-columns: minmax(0, 1fr);
@@ -28,8 +28,8 @@
 .toggle {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.8125rem;
+  gap: var(--space-1-5);
+  font-size: var(--font-sm);
   color: var(--text-secondary);
   cursor: pointer;
 }
@@ -44,8 +44,8 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px 16px;
-    padding: 12px 0;
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-3) 0;
     border-bottom: 1px solid var(--border);
 
     &:last-child {
@@ -61,7 +61,7 @@
 .name {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--space-2);
   font-weight: 500;
 
   .type-dot {
@@ -70,19 +70,10 @@
 
   small {
     display: block;
-    font-size: 0.75rem;
+    font-size: var(--font-xs);
     font-weight: 400;
     color: var(--text-muted);
   }
-}
-
-.badge {
-  padding: 1px 8px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  font-size: 0.6875rem;
-  font-style: normal;
-  color: var(--text-muted);
 }
 
 .actions {
@@ -94,7 +85,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 160px auto auto;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2-5);
   width: 100%;
 
   @media (max-width: 560px) {
@@ -103,8 +94,8 @@
 }
 
 .add__hint {
-  margin: 12px 0 0;
-  font-size: 0.8125rem;
+  margin: var(--space-3) 0 0;
+  font-size: var(--font-sm);
 }
 
 .balance {
@@ -112,9 +103,9 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 4px 16px;
+  gap: var(--space-1) var(--space-4);
   width: 100%;
-  font-size: 0.875rem;
+  font-size: var(--font-md);
   color: var(--text-secondary);
 
   strong {
@@ -127,7 +118,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 170px auto auto;
   align-items: end;
-  gap: 10px;
+  gap: var(--space-2-5);
   width: 100%;
 
   @media (max-width: 560px) {
@@ -138,15 +129,15 @@
 .history {
   width: 100%;
   margin: 0;
-  padding: 4px 0 0;
+  padding: var(--space-1) 0 0;
   list-style: none;
-  font-size: 0.875rem;
+  font-size: var(--font-md);
 
   .list & li {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
-    gap: 16px;
-    padding: 6px 0;
+    gap: var(--space-4);
+    padding: var(--space-1-5) 0;
     border-bottom: 1px dashed var(--border);
 
     &:last-child {
@@ -161,7 +152,7 @@
 
   small {
     display: block;
-    font-size: 0.75rem;
+    font-size: var(--font-xs);
     color: var(--text-muted);
   }
 }
@@ -170,23 +161,23 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
-  margin-top: 16px;
-  padding-top: 16px;
+  gap: var(--space-2-5);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
   border-top: 1px solid var(--border);
 
   h3 {
     margin: 0;
-    font-size: 0.9375rem;
+    font-size: var(--font-base);
   }
 
   ul {
     display: grid;
-    gap: 8px;
+    gap: var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 0.875rem;
+    font-size: var(--font-md);
     color: var(--text-secondary);
   }
 

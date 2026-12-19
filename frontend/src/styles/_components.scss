@@ -1,0 +1,295 @@
+// Shared building blocks for every page: the calculator, the planner and the sign-in.
+// Pages add layout (where a control sits) in their own styles, never a new look for a control.
+
+// A small turning ring in the current text colour, for buttons and loading messages.
+.spinner {
+  display: inline-block;
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-duration: 2s;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1-5);
+  padding: 9px var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: var(--font-md);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  &--primary {
+    background: var(--accent);
+    color: var(--surface-card);
+  }
+
+  &--secondary {
+    background: var(--surface-card);
+    border-color: var(--border);
+    color: var(--text-primary);
+
+    &:hover:not(:disabled) {
+      background: var(--surface-hover);
+    }
+  }
+
+  &--danger {
+    border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+    background: none;
+    color: var(--danger);
+
+    &:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--danger) 8%, transparent);
+    }
+  }
+
+  &--small {
+    padding: 7px var(--space-3);
+    font-size: var(--font-sm);
+  }
+}
+
+.link-button {
+  border: 0;
+  background: none;
+  padding: var(--space-1) 0;
+  font: inherit;
+  font-size: var(--font-sm);
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &--danger {
+    color: var(--danger);
+  }
+}
+
+// A row of options where one is chosen: periods, views, tabs, yes/no.
+// Children are <button class="active"> or <label class="active"><input type="radio"></label>.
+//   .segmented--block  fills the row, options share it equally
+//   .segmented--small  tighter, for rows in a list
+//   .segmented--large  taller, for page tabs
+.segmented {
+  --segmented-pad: 3px;
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-0-5);
+  padding: var(--segmented-pad);
+  border-radius: var(--radius-sm);
+  background: var(--surface-hover);
+
+  > button,
+  > label {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+    padding: var(--space-1) 14px;
+    border: 0;
+    border-radius: calc(var(--radius-sm) - var(--segmented-pad));
+    background: transparent;
+    font: inherit;
+    font-size: var(--font-sm);
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition:
+      background 0.15s,
+      color 0.15s;
+
+    &:hover:not(.active) {
+      color: var(--text-primary);
+    }
+
+    &.active {
+      background: var(--surface-card);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    &:focus-visible,
+    &:has(input:focus-visible) {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--accent-ring);
+    }
+  }
+
+  > label input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &--block {
+    display: flex;
+    width: 100%;
+
+    > button,
+    > label {
+      flex: 1;
+    }
+  }
+
+  &--small > button,
+  &--small > label {
+    min-height: 30px;
+    padding: 3px var(--space-2-5);
+  }
+
+  &--large {
+    border-radius: var(--radius-md);
+
+    > button,
+    > label {
+      min-height: 38px;
+      border-radius: calc(var(--radius-md) - var(--segmented-pad));
+      font-size: var(--font-base);
+    }
+  }
+}
+
+// A toggle or filter you can tap, in a wrapping row of .chips.
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font: inherit;
+  font-size: var(--font-sm);
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+
+  &:hover {
+    background: var(--surface-hover);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+
+  &--active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--text-primary);
+
+    &:hover {
+      background: var(--accent-soft);
+    }
+  }
+}
+
+// A highlighted figure or status, such as a gain or "Estimate".
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px var(--space-2-5);
+  border-radius: var(--radius-pill);
+  background: var(--surface-hover);
+  font-size: var(--font-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+
+  &.up,
+  &--up {
+    background: var(--accent-soft);
+    color: var(--positive);
+  }
+
+  &.down,
+  &--down {
+    background: color-mix(in srgb, var(--danger) 10%, transparent);
+    color: var(--danger);
+  }
+
+  &--warn {
+    background: color-mix(in srgb, var(--series-cash) 15%, transparent);
+    color: color-mix(in srgb, var(--series-cash) 70%, var(--text-primary));
+  }
+}
+
+// A small label next to a name: "Archived", "Paid off", "No price", a broker account.
+.badge {
+  display: inline-block;
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 1px var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-2xs);
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+  color: var(--text-muted);
+
+  &--accent {
+    border-color: transparent;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  &--warn {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--series-cash) 18%, transparent);
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+}
