@@ -1,0 +1,45 @@
+@let t = i18n.t().legal;
+@let d = doc();
+<article class="legal">
+  <header class="legal__head">
+    <h1>{{ d.title }}</h1>
+    <p class="legal__updated">{{ t.updated(updated()) }}</p>
+  </header>
+
+  <section class="legal__summary" [attr.aria-label]="t.summary">
+    <h2>{{ t.summary }}</h2>
+    <ul>
+      @for (line of d.summary; track $index) {
+        <li>{{ line }}</li>
+      }
+    </ul>
+  </section>
+
+  @for (section of d.sections; track $index; let n = $index) {
+    <section class="legal__section">
+      <h2>{{ n + 1 }}. {{ section.heading }}</h2>
+      @for (block of section.body; track $index) {
+        @if (isList(block)) {
+          <ul>
+            @for (item of block.list; track $index) {
+              <li>{{ item }}</li>
+            }
+          </ul>
+        } @else {
+          <p>{{ block }}</p>
+        }
+      }
+    </section>
+  }
+
+  <footer class="legal__foot">
+    <p>
+      {{ t.contact }}: <a [href]="'mailto:' + info.email">{{ info.email }}</a>
+    </p>
+    <p>
+      <a [routerLink]="other() === 'privacy' ? '/privacy' : '/terms'">{{
+        other() === 'privacy' ? t.privacy : t.terms
+      }}</a>
+    </p>
+  </footer>
+</article>

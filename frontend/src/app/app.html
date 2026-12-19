@@ -40,5 +40,8 @@
 </main>
 
 @if (!appShell()) {
-  <footer class="footer">{{ t.footer }}</footer>
+  <footer class="footer">
+    {{ t.footer }}
+    <app-legal-links />
+  </footer>
 }

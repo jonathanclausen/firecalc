@@ -160,4 +160,13 @@
       }
     }
   </p>
+
+  @if (!confirming && mode() !== 'reset') {
+    <p class="consent">
+      {{ i18n.t().legal.consent }}
+      <a routerLink="/terms">{{ i18n.t().legal.terms.toLowerCase() }}</a>
+      {{ i18n.t().legal.consentAnd }}
+      <a routerLink="/privacy">{{ i18n.t().legal.privacy.toLowerCase() }}</a>.
+    </p>
+  }
 </div>

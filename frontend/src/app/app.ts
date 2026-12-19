@@ -9,10 +9,19 @@ import { CURRENCIES, CurrencySettings } from './core/settings/currency';
 import { BrandMark } from './shared/brand-mark';
 import { BrandName } from './shared/brand-name';
 import { LangSwitch } from './shared/lang-switch';
+import { LegalLinks } from './shared/legal-links';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, BrandMark, BrandName, LangSwitch],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    BrandMark,
+    BrandName,
+    LangSwitch,
+    LegalLinks,
+  ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
