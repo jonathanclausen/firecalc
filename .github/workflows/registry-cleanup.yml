@@ -37,12 +37,12 @@ jobs:
       contents: read
       id-token: write # lets the job sign in to Google Cloud without a stored key
     steps:
-      - uses: google-github-actions/auth@v2
+      - uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
           service_account: firecalc-deploy@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com
 
-      - uses: google-github-actions/setup-gcloud@v2
+      - uses: google-github-actions/setup-gcloud@v3
 
       - name: Report registry size and settings
         run: |
